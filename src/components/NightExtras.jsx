@@ -26,23 +26,19 @@ function BringLine({ icon, label, names }) {
   )
 }
 
-// Match logistics: whether the court is booked and who brings balls / drinks.
-// The matches tab gets the controls (anyone flips the court, each joined
-// player toggles their own items); the home card passes readOnly and only
-// shows the three status icons.
-export default function NightExtras({ night, players, me, readOnly = false, onToggleCourtBooked, onToggleBringing }) {
-  const booked = night.court_booked === true
+// Match logistics for a booked game: who brings balls and drinks. The
+// matches tab gets the controls (each joined player toggles their own items);
+// the home card passes readOnly and only shows the two status icons. Whether
+// the court is booked is no longer a toggle: the booking agent sets it.
+export default function NightExtras({ night, players, me, readOnly = false, onToggleBringing }) {
   const joined = me ? night.playerIds.has(me.id) : false
   const mine = (me && night.bringing?.get(me.id)) ?? NOTHING_BROUGHT
   const balls = whoBrings(night, players, 'balls')
   const drinks = whoBrings(night, players, 'drinks')
 
-  // Home card: just the three icons, lit or greyed — the details and the
-  // controls are on the matches tab.
   if (readOnly) {
     return (
       <div className="statusicons">
-        <PixelIcon name="court" off={!booked} title={booked ? 'court booked' : 'court not booked yet'} />
         <PixelIcon name="ball" off={balls.length === 0} title={balls.length ? `balls: ${balls.join(', ')}` : 'nobody brings balls yet'} />
         <PixelIcon name="can" off={drinks.length === 0} title={drinks.length ? `drinks: ${drinks.join(', ')}` : 'nobody brings drinks yet'} />
       </div>
@@ -51,20 +47,6 @@ export default function NightExtras({ night, players, me, readOnly = false, onTo
 
   return (
     <div className="extras">
-      <button
-        type="button"
-        className={`lever ${booked ? 'on' : ''}`}
-        aria-pressed={booked}
-        onClick={() => onToggleCourtBooked(night.id, !booked)}
-      >
-        <span className="track"><span className="knob"></span></span>
-        <PixelIcon name="court" off={!booked} />
-        <span className="txt">
-          {booked ? 'COURT BOOKED' : 'COURT NOT BOOKED'}
-          <small>{booked ? 'all set — see you there' : 'tap once someone has booked it'}</small>
-        </span>
-      </button>
-
       <BringLine icon="ball" label="BALLS" names={balls} />
       <BringLine icon="can" label="DRINKS" names={drinks} />
 

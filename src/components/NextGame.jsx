@@ -86,7 +86,7 @@ function ScheduleSet({ set, index, players, joined, ratings, revealCount }) {
   )
 }
 
-export default function NextGame({ night, players, ratings, onShuffle, shuffleToken }) {
+export default function NextGame({ night, court = null, players, ratings, onShuffle, shuffleToken }) {
   const joined = joinedPlayers(night, players)
   const full = isFull(joined.length)
   const ready = isReady(joined.length)
@@ -117,6 +117,7 @@ export default function NextGame({ night, players, ratings, onShuffle, shuffleTo
       <div className="box">
         <div className="when">
           <span className="d p2">{formatNightWhen(night.starts_at, night.ends_at)}</span>
+          {court && <span className="courtb p2">COURT {court}</span>}
           {full ? (
             <span className="fullb p2">FULL {NIGHT_CAP}/{NIGHT_CAP}</span>
           ) : (

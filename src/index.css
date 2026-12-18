@@ -150,6 +150,15 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 /* ---------- matches tab ---------- */
 .game{border:var(--px) solid var(--court);background:var(--ink);padding:12px 10px;margin-bottom:12px}
 .game .avs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.game.booked{border-color:var(--sun)}
+.game.planned{padding:10px 10px}
+.game.planned .avs{margin:8px 0}
+.game .avs .count{align-self:center;margin-left:auto;font-size:8px;color:var(--dusk);background:var(--sun);padding:5px 6px}
+.courtb{font-size:8px;color:var(--dusk);background:var(--free);padding:5px 6px}
+.btnrow .more{margin-left:auto}
+.morerow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:8px}
+.editslot{margin-top:8px}
+.editslot .btnrow{margin-top:4px}
 .pchip{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
 .pchip .nm{font-size:7px;color:var(--cream);max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btnrow{display:flex;gap:8px}
