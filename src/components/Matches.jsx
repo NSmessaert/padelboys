@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import PlayerChip from './PlayerChip.jsx'
 import NightExtras from './NightExtras.jsx'
+import CourtBooking from './CourtBooking.jsx'
+import { bookableFrom, bookingForNight, formatDay, freeStartsForDay, isBookableYet, slotAvailability } from '../lib/booking.js'
 import AdminHistory from './AdminHistory.jsx'
 import {
   NIGHT_CAP,
@@ -123,7 +125,7 @@ function EditTime({ night, onEditTime, onClose }) {
   )
 }
 
-function GameCard({ night, players, me, onJoin, onLeave, onDeleteNight, onEditTime, onToggleCourtBooked, onToggleBringing }) {
+function GameCard({ night, players, me, booking, availability, onJoin, onLeave, onDeleteNight, onEditTime, onToggleCourtBooked, onToggleBringing, onBook, onCancelBooking }) {
   const joined = joinedPlayers(night, players)
   const full = isFull(joined.length)
   const mine = night.playerIds.has(me.id)
@@ -147,6 +149,14 @@ function GameCard({ night, players, me, onJoin, onLeave, onDeleteNight, onEditTi
         me={me}
         onToggleCourtBooked={onToggleCourtBooked}
         onToggleBringing={onToggleBringing}
+      />
+      <CourtBooking
+        night={night}
+        booking={booking}
+        me={me}
+        availability={availability}
+        onBook={onBook}
+        onCancelBooking={onCancelBooking}
       />
       <div className="btnrow">
         <button
@@ -182,7 +192,7 @@ function GameCard({ night, players, me, onJoin, onLeave, onDeleteNight, onEditTi
   )
 }
 
-export default function Matches({ nights, history, players, me, isAdmin, onJoin, onLeave, onPlan, onDeleteNight, onAddHistory, onEditTime, onToggleCourtBooked, onToggleBringing }) {
+export default function Matches({ nights, history, players, me, isAdmin, bookings = [], availability = null, onJoin, onLeave, onPlan, onDeleteNight, onAddHistory, onEditTime, onToggleCourtBooked, onToggleBringing, onBook, onCancelBooking }) {
   const [selectedDay, setSelectedDay] = useState(4)
   const [selectedTime, setSelectedTime] = useState(DEFAULT_TIME)
   const [selectedEndTime, setSelectedEndTime] = useState(DEFAULT_END_TIME)
@@ -208,6 +218,7 @@ export default function Matches({ nights, history, players, me, isAdmin, onJoin,
 
   const { startsAt, endsAt } = plannedSlot()
   const wouldSave = nightSavings({ starts_at: startsAt, ends_at: endsAt, at_cronos: atCronos })
+  const courtHint = atCronos ? courtHintFor(availability, startsAt, endsAt, DAYS[selectedDay]) : null
 
   return (
     <>
@@ -222,6 +233,10 @@ export default function Matches({ nights, history, players, me, isAdmin, onJoin,
               night={night}
               players={players}
               me={me}
+              booking={bookingForNight(bookings, night.id)}
+              availability={availability}
+              onBook={onBook}
+              onCancelBooking={onCancelBooking}
               onJoin={onJoin}
               onLeave={onLeave}
               onDeleteNight={onDeleteNight}
@@ -265,6 +280,13 @@ export default function Matches({ nights, history, players, me, isAdmin, onJoin,
               onChange={(e) => setSelectedEndTime(e.target.value)}
             />
           </div>
+          {courtHint && (
+            <div className="note" style={{ marginBottom: 10 }}>
+              {courtHint.map((line) => (
+                <div key={line}>{line}</div>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             className={`lever ${atCronos ? 'on' : ''}`}
@@ -295,4 +317,19 @@ export default function Matches({ nights, history, players, me, isAdmin, onJoin,
       </section>
     </>
   )
+}
+
+// What the plan form says about the Cronos courts for the chosen slot and day,
+// from the booking agent's latest snapshot. Null when there's nothing to say.
+function courtHintFor(availability, startsAt, endsAt, day) {
+  if (!isBookableYet(startsAt)) {
+    return [`★ COURTS FOR THIS DAY OPEN ${formatDay(bookableFrom(startsAt))} 00:00`]
+  }
+  const slot = slotAvailability(availability?.options, startsAt, endsAt)
+  if (!slot.known) return null
+  const lines = [slot.free ? `★ COURT ${slot.courts.join(' + ')} FREE AT THIS TIME` : '★ NO COURT FREE AT THIS TIME']
+  const dayFree = freeStartsForDay(availability.options, day)
+  if (dayFree.twoHours) lines.push(`2H FREE FROM: ${dayFree.twoHours}`)
+  if (dayFree.ninety) lines.push(`1.5H FREE FROM: ${dayFree.ninety}`)
+  return lines
 }

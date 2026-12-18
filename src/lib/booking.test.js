@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest'
+import {
+  bookAction,
+  bookableFrom,
+  bookingForNight,
+  compressStarts,
+  freeStartsForDay,
+  isBookableYet,
+  minutesBetween,
+  slotAvailability,
+} from './booking.js'
+
+const night = (overrides = {}) => ({
+  id: 'n1',
+  starts_at: new Date(2026, 11, 30, 18, 0).toISOString(),
+  ends_at: new Date(2026, 11, 30, 20, 0).toISOString(),
+  status: 'upcoming',
+  playerIds: new Set(['a', 'b', 'c', 'd']),
+  ...overrides,
+})
+
+describe('bookingForNight', () => {
+  it('prefers the live booking over older finished attempts', () => {
+    const bookings = [
+      { id: 'old', night_id: 'n1', status: 'failed', requested_at: '2026-12-20T10:00:00Z' },
+      { id: 'live', night_id: 'n1', status: 'queued', requested_at: '2026-12-19T10:00:00Z' },
+      { id: 'other', night_id: 'n2', status: 'booked', requested_at: '2026-12-21T10:00:00Z' },
+    ]
+    expect(bookingForNight(bookings, 'n1').id).toBe('live')
+  })
+
+  it('falls back to the most recent finished attempt', () => {
+    const bookings = [
+      { id: 'first', night_id: 'n1', status: 'cancelled', requested_at: '2026-12-19T10:00:00Z' },
+      { id: 'second', night_id: 'n1', status: 'failed', requested_at: '2026-12-20T10:00:00Z' },
+    ]
+    expect(bookingForNight(bookings, 'n1').id).toBe('second')
+  })
+
+  it('is null without bookings', () => {
+    expect(bookingForNight([], 'n1')).toBeNull()
+  })
+})
+
+describe('bookAction', () => {
+  const now = new Date(2026, 11, 18, 12, 0)
+
+  it('allows booking with 4 players and no live booking', () => {
+    expect(bookAction(night(), null, now)).toBe('book')
+    expect(bookAction(night(), { status: 'failed' }, now)).toBe('book')
+  })
+
+  it('needs 4 players', () => {
+    expect(bookAction(night({ playerIds: new Set(['a', 'b', 'c']) }), null, now)).toBe('need')
+  })
+
+  it('does nothing for started or finished nights', () => {
+    expect(bookAction(night({ starts_at: new Date(2026, 11, 18, 11, 0).toISOString() }), null, now)).toBe('past')
+    expect(bookAction(night({ status: 'finished' }), null, now)).toBe('past')
+  })
+
+  it('reports a booking in progress', () => {
+    for (const status of ['requested', 'queued', 'booked', 'cancel_requested']) {
+      expect(bookAction(night(), { status }, now)).toBe('live')
+    }
+  })
+})
+
+describe('bookableFrom', () => {
+  it('opens a week on Monday 00:00 two weeks before', () => {
+    // Thu 7 Jan 2027 -> its week starts Mon 4 Jan -> opens Mon 21 Dec 2026
+    expect(bookableFrom(new Date(2027, 0, 7, 19, 0))).toEqual(new Date(2026, 11, 21, 0, 0))
+    // a Sunday belongs to the week that started the Monday before
+    expect(bookableFrom(new Date(2027, 0, 10, 10, 0))).toEqual(new Date(2026, 11, 21, 0, 0))
+    // a Monday night opens exactly two weeks earlier
+    expect(bookableFrom(new Date(2027, 0, 4, 20, 0))).toEqual(new Date(2026, 11, 21, 0, 0))
+  })
+
+  it('tells whether that moment has passed', () => {
+    const jan7 = new Date(2027, 0, 7, 19, 0)
+    expect(isBookableYet(jan7, new Date(2026, 11, 20, 23, 59))).toBe(false)
+    expect(isBookableYet(jan7, new Date(2026, 11, 21, 0, 0))).toBe(true)
+  })
+})
+
+describe('minutesBetween', () => {
+  it('uses the night length up to the 120-minute limit', () => {
+    expect(minutesBetween('2026-12-30T17:00:00Z', '2026-12-30T18:30:00Z')).toBe(90)
+    expect(minutesBetween('2026-12-30T17:00:00Z', '2026-12-30T20:00:00Z')).toBe(120)
+    expect(minutesBetween('2026-12-30T17:00:00Z', null)).toBe(120)
+  })
+})
+
+describe('slotAvailability', () => {
+  const options = [
+    { date: '2026-12-30', start: '18:00', end: '20:00', minutes: 120, courts_free: [1, 2] },
+    { date: '2026-12-30', start: '20:30', end: '22:00', minutes: 90, courts_free: [2] },
+  ]
+
+  it('finds a free court for the slot', () => {
+    expect(slotAvailability(options, new Date(2026, 11, 30, 18, 0), new Date(2026, 11, 30, 20, 0))).toEqual({
+      known: true,
+      free: true,
+      courts: [1, 2],
+    })
+  })
+
+  it('says taken when only a shorter match fits, or no start is listed', () => {
+    expect(slotAvailability(options, new Date(2026, 11, 30, 20, 30), new Date(2026, 11, 30, 22, 30)).free).toBe(false)
+    expect(slotAvailability(options, new Date(2026, 11, 30, 19, 0), new Date(2026, 11, 30, 21, 0)).free).toBe(false)
+  })
+
+  it('allows a 90-minute night where 90 minutes fit', () => {
+    expect(slotAvailability(options, new Date(2026, 11, 30, 20, 30), new Date(2026, 11, 30, 22, 0)).free).toBe(true)
+  })
+
+  it('knows nothing about days outside the snapshot', () => {
+    expect(slotAvailability(options, new Date(2027, 0, 20, 18, 0), new Date(2027, 0, 20, 20, 0))).toEqual({ known: false })
+  })
+})
+
+describe('compressStarts / freeStartsForDay', () => {
+  it('merges half-hour runs', () => {
+    expect(compressStarts(['20:00', '17:30', '18:00', '18:30'])).toBe('17:30-18:30, 20:00')
+    expect(compressStarts([])).toBe('')
+  })
+
+  it('groups a day by the longest match that fits', () => {
+    const options = [
+      { date: '2026-12-30', start: '17:30', minutes: 120 },
+      { date: '2026-12-30', start: '18:00', minutes: 120 },
+      { date: '2026-12-30', start: '21:00', minutes: 90 },
+    ]
+    expect(freeStartsForDay(options, new Date(2026, 11, 30))).toEqual({
+      known: true,
+      twoHours: '17:30-18:00',
+      ninety: '21:00',
+    })
+    expect(freeStartsForDay(options, new Date(2026, 11, 31)).known).toBe(false)
+  })
+})

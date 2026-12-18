@@ -39,3 +39,21 @@ Every player is a Supabase Auth user. The roster is whoever has signed up, and t
 5. Sign in first yourself, so that you become the admin.
 
 On iPhone, sign in from the installed home-screen app itself, and check the whole flow on a real phone after deploying. iOS sometimes handles OAuth redirects in home-screen apps differently from Safari.
+
+## Court booking (Cronos)
+
+Players with booking rights (the admin, plus whoever the admin allows under the account tab) can tap **BOOK** on a Cronos night once 4 players have joined. The app never talks to Cronos itself: a booking agent on the admin's own machine, with the admin's own Cronos sign-in, picks requests up and reports the outcome. The agent lives outside this repo.
+
+- `court_bookings`: one row per BOOK. Status: `requested` → `queued` (week not open yet) → `booked` / `failed`; cancelling a booked court goes through `cancel_requested` → `cancelled`. Clients only use `request_court_booking()` and `cancel_court_booking()`.
+- `court_availability`: one row with the agent's latest snapshot of when a court is free (no names).
+- `booking-agent` Edge Function: the agent's only way in, authenticated with its own secret instead of a database key.
+
+Setup, once:
+
+```
+# a long random secret, shared only between Supabase and the agent
+openssl rand -base64 48
+ npx supabase secrets set AGENT_SECRET=<that secret>      # leading space: keeps it out of shell history
+npx supabase db push --remote
+npx supabase functions deploy booking-agent               # verify_jwt is off for it in config.toml
+```
