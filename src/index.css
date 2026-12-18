@@ -189,7 +189,8 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 2px}
 .dayhead .p2{font-size:9px;color:var(--cream)}
 .dayhead .age{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--lav)}
-.stripk{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;font-size:12px;color:var(--lav);margin:6px 0 2px}
+.stripk{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;font-size:14px;color:var(--lav);margin:6px 0 2px}
+.stripk span{justify-self:center;white-space:nowrap}
 .strip{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
 .strip .cell{height:30px;padding:0;background:var(--ink);border:2px solid var(--court);cursor:pointer;
   display:flex;align-items:flex-end;overflow:hidden}
