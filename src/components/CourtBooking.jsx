@@ -8,7 +8,6 @@ import { bookAction, bookableFrom, formatDay, isBookableYet, slotAvailability } 
 export default function CourtBooking({ night, booking, me, availability, onBook, onCancelBooking }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  if (!night.at_cronos) return null
 
   const canBook = me?.can_book === true
   const action = bookAction(night, booking)

@@ -123,3 +123,93 @@ export function snapshotAge(updatedAt, now = new Date()) {
   if (hours < 48) return `${hours} H AGO`
   return `${Math.round((now - new Date(updatedAt)) / DAY_MS)} DAYS AGO`
 }
+
+// ── Planning calendar ───────────────────────────────────────────────────────
+
+// Bookable hours at Cronos that the group plays in: working-day evenings, and
+// weekends all day. Each day is split into half-hour cells.
+export const DAY_HOURS = {
+  weekday: { start: '17:30', end: '22:30' },
+  weekend: { start: '09:00', end: '22:30' },
+}
+export const LENGTHS = [60, 90, 120]
+export const CALENDAR_WEEKS = WEEKS_AHEAD + 1 + 2 // this week, the bookable ones, and two more
+export const CELLS_PER_ROW = 10 // five hours per strip row
+
+function atTime(day, hhmm) {
+  const d = new Date(day)
+  d.setHours(Number(hhmm.slice(0, 2)), Number(hhmm.slice(3)), 0, 0)
+  return d
+}
+
+export function startOfDay(date) {
+  const d = new Date(date)
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+
+export function hoursFor(day) {
+  const wd = new Date(day).getDay()
+  return wd === 0 || wd === 6 ? DAY_HOURS.weekend : DAY_HOURS.weekday
+}
+
+// The half-hour cells of a day, as Date objects for their start.
+export function dayCells(day) {
+  const { start, end } = hoursFor(day)
+  const cells = []
+  for (let t = atTime(day, start); t < atTime(day, end); t = new Date(t.getTime() + 30 * 60000)) cells.push(t)
+  return cells
+}
+
+// Fixed weeks, Monday to Sunday, starting with the week of `now`.
+export function calendarWeeks(now = new Date(), weeks = CALENDAR_WEEKS) {
+  const today = startOfDay(now)
+  const monday = new Date(today)
+  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7))
+  return Array.from({ length: weeks }, (_, w) =>
+    Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday)
+      d.setDate(monday.getDate() + w * 7 + i)
+      return d
+    }),
+  )
+}
+
+// Free courts (0, 1 or 2) per half-hour cell of a day, from the agent's
+// snapshot, or null when the snapshot doesn't cover that day.
+export function freeCourts(availability, day) {
+  const entry = (availability?.days ?? []).find((d) => d.date === dateKey(day))
+  if (!entry || !Array.isArray(entry.free)) return null
+  const cells = dayCells(day)
+  const first = cells.findIndex((c) => timeKey(c) === entry.start)
+  if (first < 0) return null
+  return cells.map((_, i) => {
+    const v = entry.free[i - first]
+    return v === 0 || v === 1 || v === 2 ? v : 0
+  })
+}
+
+// Courts free for the whole of a slot: the lowest count over its cells.
+export function freeForSlot(counts, startIndex, minutes) {
+  if (!counts) return null
+  const n = minutes / 30
+  if (startIndex < 0 || startIndex + n > counts.length) return 0
+  return Math.min(...counts.slice(startIndex, startIndex + n))
+}
+
+// A day inside the snapshot with no cell free on either court.
+export function isFullyBooked(counts) {
+  return counts != null && counts.length > 0 && counts.every((c) => c === 0)
+}
+
+// First start that fits `minutes` with a court free, else the latest start
+// that fits at all (so an unknown or full day still gets a sensible default).
+export function defaultStart(counts, cellCount, minutes) {
+  const n = minutes / 30
+  const last = cellCount - n
+  if (last < 0) return 0
+  if (counts) {
+    for (let i = 0; i <= last; i++) if (freeForSlot(counts, i, minutes) > 0) return i
+  }
+  return last
+}

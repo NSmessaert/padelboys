@@ -11,13 +11,14 @@
 //       if a player changed the row in the meantime (e.g. cancelled while the
 //       agent was booking), nothing is written and the reply says so, so the
 //       agent can undo what it did at Cronos.
-//   { "action": "availability", "options": [ ... ] }
-//       when a court is free, as the agent's booking script computes it
+//   { "action": "availability", "options": [ ... ], "days": [ ... ] }
+//       when a court is free, as the agent's booking script computes it:
+//       options = possible match starts, days = free courts per half hour
 //
 // Deploy without Supabase's JWT check (the agent has no Supabase login):
 //   npx supabase functions deploy booking-agent --no-verify-jwt
 import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { sendWebPush, PushPayload } from '../_shared/push.ts'
+import type { PushPayload } from '../_shared/push.ts'
 import { formatNightWhen } from '../_shared/format.ts'
 
 const ALLOWED: Record<string, string[]> = {
@@ -39,8 +40,17 @@ function sameSecret(a: string, b: string): boolean {
   return diff === 0
 }
 
+// Push is loaded lazily and never allowed to fail a report: a misconfigured
+// VAPID secret should cost a notification, not a booking.
 async function pushToPlayers(supabase: SupabaseClient, playerIds: string[], payload: PushPayload) {
   if (playerIds.length === 0) return
+  let sendWebPush: typeof import('../_shared/push.ts').sendWebPush
+  try {
+    ;({ sendWebPush } = await import('../_shared/push.ts'))
+  } catch (err) {
+    console.error('push is not configured, skipping notification', err)
+    return
+  }
   const { data: subs, error } = await supabase
     .from('push_subscriptions')
     .select('id, endpoint, p256dh, auth')
@@ -97,7 +107,7 @@ async function report(supabase: SupabaseClient, body: Record<string, unknown>) {
     .select('id, night_id, starts_at, status, court, requested_by')
   if (error) {
     console.error('report failed', error)
-    return json({ error: 'database error' }, 500)
+    return json({ error: `database error: ${error.message}` }, 500)
   }
   if (!rows || rows.length === 0) {
     const { data: current } = await supabase.from('court_bookings').select('status').eq('id', id).maybeSingle()
@@ -147,17 +157,35 @@ async function saveAvailability(supabase: SupabaseClient, body: Record<string, u
       courts_free: Array.isArray(o.courts_free) ? o.courts_free.map(Number).filter((c: number) => c === 1 || c === 2) : [],
     }))
     .filter((o) => /^\d{4}-\d{2}-\d{2}$/.test(o.date) && /^\d{2}:\d{2}$/.test(o.start) && /^\d{2}:\d{2}$/.test(o.end))
+  const rawDays = Array.isArray(body.days) ? body.days.slice(0, 60) : []
+  const days = rawDays
+    .filter((d) => d && typeof d === 'object')
+    .map((d) => ({
+      date: String(d.date ?? ''),
+      start: String(d.start ?? ''),
+      free: Array.isArray(d.free) ? d.free.slice(0, 48).map((v: unknown) => (v === 1 || v === 2 ? v : 0)) : [],
+    }))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date) && /^\d{2}:\d{2}$/.test(d.start))
   const { error } = await supabase
     .from('court_availability')
-    .upsert({ id: 1, options: clean, updated_at: new Date().toISOString() })
+    .upsert({ id: 1, options: clean, days, updated_at: new Date().toISOString() })
   if (error) {
     console.error('saving availability failed', error)
-    return json({ error: 'database error' }, 500)
+    return json({ error: `database error: ${error.message}` }, 500)
   }
-  return json({ ok: true, saved: clean.length })
+  return json({ ok: true, saved: clean.length, days: days.length })
 }
 
 Deno.serve(async (req) => {
+  try {
+    return await handle(req)
+  } catch (err) {
+    console.error('booking-agent failed', err)
+    return json({ error: err instanceof Error ? err.message : String(err) }, 500)
+  }
+})
+
+async function handle(req: Request): Promise<Response> {
   const secret = Deno.env.get('AGENT_SECRET') ?? ''
   if (secret.length < 32 || !sameSecret(req.headers.get('x-agent-secret') ?? '', secret)) {
     return json({ error: 'unauthorised' }, 401)
@@ -182,7 +210,7 @@ Deno.serve(async (req) => {
         .order('requested_at')
       if (error) {
         console.error('loading tasks failed', error)
-        return json({ error: 'database error' }, 500)
+        return json({ error: `database error: ${error.message}` }, 500)
       }
       return json({ tasks: data ?? [] })
     }
@@ -193,4 +221,4 @@ Deno.serve(async (req) => {
     default:
       return json({ error: 'unknown action' }, 400)
   }
-})
+}

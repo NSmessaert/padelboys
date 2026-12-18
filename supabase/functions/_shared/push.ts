@@ -34,7 +34,7 @@ export async function sendWebPush(
     )
     return { ok: true, expired: false }
   } catch (err) {
-    const status = err?.statusCode
+    const status = (err as { statusCode?: number } | null)?.statusCode
     if (status === 404 || status === 410) return { ok: false, expired: true }
     console.error('push failed', sub.id, err)
     return { ok: false, expired: false }
