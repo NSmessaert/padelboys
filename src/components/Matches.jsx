@@ -98,15 +98,20 @@ function EditTime({ night, availability, onEditTime, onClose }) {
   )
 }
 
-// The ⋯ menu: a row of rarely used actions that opens under the card.
+// The ... menu: a row of rarely used actions that opens under the card.
+// Actions with `confirm` need a second tap ("SURE? ...") before they run.
 function MoreMenu({ actions }) {
   const [open, setOpen] = useState(false)
+  const [armed, setArmed] = useState(null)
   if (actions.length === 0) return null
+
+  function toggle() {
+    setOpen((o) => !o)
+    setArmed(null)
+  }
+
   return (
     <>
-      <button type="button" className="calbtn more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {open ? 'X' : '...'}
-      </button>
       {open && (
         <div className="morerow">
           {actions.map((a) => (
@@ -115,15 +120,23 @@ function MoreMenu({ actions }) {
               type="button"
               className="xdel"
               onClick={() => {
+                if (a.confirm && armed !== a.label) {
+                  setArmed(a.label)
+                  return
+                }
                 setOpen(false)
+                setArmed(null)
                 a.onClick()
               }}
             >
-              {a.label}
+              {armed === a.label ? `SURE? ${a.confirm}` : a.label}
             </button>
           ))}
         </div>
       )}
+      <button type="button" className={`calbtn more ${open ? 'open' : ''}`} aria-expanded={open} onClick={toggle}>
+        {open ? 'X' : '...'}
+      </button>
     </>
   )
 }
@@ -152,7 +165,7 @@ function PlannedRow({ night, players, me, booking, availability, onJoin, onLeave
   const actions = canManage
     ? [
         ...(locked ? [] : [{ label: 'EDIT TIME', onClick: () => setEditing(true) }]),
-        { label: 'DELETE GAME', onClick: () => onDeleteNight(night.id) },
+        { label: 'DELETE GAME', confirm: 'DELETE', onClick: () => onDeleteNight(night.id) },
       ]
     : []
 
@@ -193,8 +206,8 @@ function BookedCard({ night, players, me, booking, onJoin, onLeave, onDeleteNigh
   const canManage = canManageNight(night, me)
   const canCancel = me.can_book === true && booking?.status === 'booked'
   const actions = [
-    ...(canCancel ? [{ label: 'CANCEL COURT', onClick: () => onCancelBooking(booking.id) }] : []),
-    ...(canManage ? [{ label: 'DELETE GAME', onClick: () => onDeleteNight(night.id) }] : []),
+    ...(canCancel ? [{ label: 'CANCEL COURT', confirm: 'CANCEL', onClick: () => onCancelBooking(booking.id) }] : []),
+    ...(canManage ? [{ label: 'DELETE GAME', confirm: 'DELETE', onClick: () => onDeleteNight(night.id) }] : []),
   ]
   const court = booking?.status === 'booked' ? booking.court : null
 
