@@ -44,6 +44,11 @@ export function hasLiveBooking(booking) {
   return booking != null && LIVE_STATUSES.includes(booking.status)
 }
 
+// A game whose court is booked (or being cancelled, which still holds it).
+export function isBookedNight(night, booking) {
+  return ['booked', 'cancel_requested'].includes(booking?.status) || night.court_booked === true
+}
+
 // Monday 00:00 (local time) of the week in which the night's week becomes
 // bookable at Cronos.
 export function bookableFrom(startsAt) {

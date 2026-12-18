@@ -24,7 +24,7 @@ export default function CourtBooking({ night, booking, me, availability, onBook,
   const status = describe(booking, night, availability, now)
 
   return (
-    <div className="loggedset">
+    <div className="courtline">
       <span>
         {status.label}
         {status.note && <span className="note" style={{ display: 'block', marginTop: 2 }}>{status.note}</span>}

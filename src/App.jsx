@@ -12,6 +12,7 @@ import Ranking from './components/Ranking.jsx'
 import Stats from './components/Stats.jsx'
 import UpdateToast from './components/UpdateToast.jsx'
 import { supabase } from './lib/supabaseClient.js'
+import { bookingForNight, isBookedNight } from './lib/booking.js'
 import { hasSeenOnboarding, markOnboardingSeen } from './lib/identity.js'
 import { unsubscribeFromPush } from './lib/push.js'
 import { isAdmin, isPendingNight, isUpcomingNight, soonestNight } from './lib/nights.js'
@@ -331,7 +332,10 @@ export default function App() {
   const upcomingNights = nights.filter((n) => isUpcomingNight(n))
   const pendingNights = nights.filter((n) => isPendingNight(n))
   const sortedNights = [...upcomingNights].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))
-  const nextNight = soonestNight(upcomingNights)
+  // The home card is the next game that's actually on: one with a booked court.
+  const bookedUpcoming = upcomingNights.filter((n) => isBookedNight(n, bookingForNight(bookings, n.id)))
+  const nextNight = soonestNight(bookedUpcoming)
+  const nextCourt = nextNight ? (bookingForNight(bookings, nextNight.id)?.court ?? null) : null
   const finishedNightsChronological = [...nights]
     .filter((n) => n.status === 'finished')
     .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))
@@ -432,15 +436,6 @@ export default function App() {
 
   // Both toggles update the screen straight away and roll back if the
   // database refuses, so tapping feels instant on a slow connection.
-  async function handleToggleCourtBooked(nightId, courtBooked) {
-    setNights((prev) => setCourtBooked(prev, nightId, courtBooked))
-    const { error } = await supabase.from('game_nights').update({ court_booked: courtBooked }).eq('id', nightId)
-    if (error) {
-      console.error('failed to update court booking', error)
-      setNights((prev) => setCourtBooked(prev, nightId, !courtBooked))
-    }
-  }
-
   async function handleToggleBringing(nightId, item, value) {
     if (!playerId) return
     const night = nights.find((n) => n.id === nightId)
@@ -656,13 +651,14 @@ export default function App() {
         {nextNight ? (
           <NextGame
             night={nextNight}
+            court={nextCourt}
             players={roster}
             ratings={ratings}
             onShuffle={handleShuffle}
             shuffleToken={shuffleToken?.nightId === nextNight.id ? shuffleToken.token : null}
           />
         ) : (
-          <EmptyView title="NO NEXT GAME YET" note="plan one via the matches tab" />
+          <EmptyView title="NO COURT BOOKED YET" note="plan a game in the matches tab" />
         )}
         {rankings.length > 0 && <Ranking rankings={rankings} players={roster} />}
       </>
@@ -680,7 +676,6 @@ export default function App() {
         onDeleteNight={handleDeleteNight}
         onAddHistory={handleAddHistory}
         onEditTime={handleEditTime}
-        onToggleCourtBooked={handleToggleCourtBooked}
         onToggleBringing={handleToggleBringing}
         bookings={bookings}
         availability={availability}
