@@ -5,6 +5,7 @@
   --dusk:#221033; --court:#0f7f74; --court-dk:#0a5c54;
   --cream:#ffe9cf; --orange:#ffb03a; --sun:#ffd23a;
   --pink:#ff4d8d; --lav:#b18ad1; --ink:#140a20; --px:4px;
+  --blue:#4fa3ff; --free:#3ccfa0;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{background:var(--dusk)}
@@ -168,6 +169,31 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .cal button .dn{display:block;font-size:9px;color:var(--cream)}
 .cal button.on{background:var(--sun);border-color:var(--cream);color:var(--dusk)}
 .cal button.on .dn{color:var(--dusk)}
+.cal .calhead{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--lav);text-align:center}
+.cal button.past{opacity:.3;cursor:default}
+.cal button.today{box-shadow:inset 0 0 0 2px var(--pink)}
+.cal button.later{border-style:dashed}
+.cal button.full .dn{text-decoration:line-through;color:var(--lav)}
+.cal button .mk{display:flex;justify-content:center;align-items:center;gap:4px;height:9px;margin-top:2px}
+.cal button .mk .dot{display:block;width:6px;height:6px;background:var(--blue)}
+.cal button .mk .star{font-style:normal;font-family:'VT323',monospace;font-size:13px;line-height:9px;color:var(--sun)}
+.cal button.on .mk .star{color:var(--dusk)}
+
+/* ---------- plan a game: free-court strip ---------- */
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 2px}
+.dayhead .p2{font-size:9px;color:var(--cream)}
+.stripk{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;font-size:14px;color:var(--lav);margin:6px 0 2px}
+.strip{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.strip .cell{height:30px;padding:0;background:var(--ink);border:2px solid var(--court);cursor:pointer;
+  display:flex;align-items:flex-end;overflow:hidden}
+.strip .cell i{display:block;width:100%;background:var(--free)}
+.strip .cell.unknown{border-style:dashed}
+.strip .cell.past{opacity:.3;cursor:default}
+.strip .cell.pick{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun)}
+.lens{display:flex;gap:8px;margin:12px 0 8px}
+.slotsum{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:18px;color:var(--free);margin-bottom:12px}
+.slotsum .p2{font-size:9px;color:var(--cream)}
+.slotsum .bad{color:var(--pink)}
 
 /* ---------- log score wizard ---------- */
 .pickrow{display:flex;justify-content:space-between;margin-bottom:14px}
@@ -276,40 +302,7 @@ nav a.plus.on .plusbox{background:var(--pink);color:var(--cream)}
   display:flex;flex-direction:column;align-items:center;gap:5px}
 .pedpresets .nm{font-size:7px;color:var(--cream)}
 
-/* ---------- prize pool (home, below next game) ---------- */
-.pool{border:var(--px) solid var(--sun);background:var(--ink);
-  box-shadow:8px 8px 0 #7a4a06;padding:14px 12px;position:relative;overflow:hidden}
-.pool::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(180deg,rgba(255,210,58,.06) 0 2px,transparent 2px 4px)}
-.poolhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
-.poolhead .t{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--sun)}
-.poolhead .n{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--dusk);
-  background:var(--sun);padding:5px 6px;animation:poolblink 1.4s steps(2) infinite}
-.poolhead .n.off{color:var(--lav);background:none;border:2px solid var(--court);animation:none}
-@keyframes poolblink{50%{opacity:.35}}
-.odo{display:flex;gap:5px;align-items:stretch;justify-content:center;margin-bottom:16px}
-.odo .cur{font-family:'Press Start 2P',monospace;font-size:20px;color:var(--sun);
-  display:grid;place-items:center;padding-right:2px}
-.dg{font-family:'Press Start 2P',monospace;font-size:22px;color:var(--sun);
-  background:var(--dusk);border:3px solid var(--cream);padding:9px 7px;min-width:32px;text-align:center;
-  box-shadow:inset 0 -4px 0 rgba(0,0,0,.45)}
-.bar{display:flex;gap:3px;margin-bottom:8px}
-.bar i{flex:1;height:14px;background:#3a2450;border:2px solid var(--ink)}
-.bar i.on{background:var(--sun)}
-.bar i.on.tip{background:var(--orange);animation:poolblink 1s steps(2) infinite}
-.goal{display:flex;justify-content:space-between;gap:8px;
-  font-family:'Press Start 2P',monospace;font-size:7px;color:var(--lav)}
-.goal b{color:var(--cream)}
-.coinrow{display:flex;gap:4px;justify-content:center;margin-top:12px}
-.coin{width:14px;height:14px;flex:none;shape-rendering:crispEdges;
-  animation:coinbob .9s steps(3) infinite alternate}
-.coinrow .coin:nth-child(2){animation-delay:.15s}
-.coinrow .coin:nth-child(3){animation-delay:.3s}
-.coinrow .coin:nth-child(4){animation-delay:.45s}
-.coinrow .coin:nth-child(5){animation-delay:.6s}
-@keyframes coinbob{to{transform:translateY(-4px)}}
-
-/* ---------- cronos lever (plan a game) ---------- */
+/* ---------- lever toggle ---------- */
 .lever{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
   border:var(--px) solid var(--court);background:var(--ink);padding:11px 10px;
   margin-bottom:14px;cursor:pointer}
@@ -323,7 +316,6 @@ nav a.plus.on .plusbox{background:var(--pink);color:var(--cream)}
 .lever.on .txt{color:var(--sun)}
 .lever .txt small{display:block;font-size:7px;color:var(--lav);margin-top:5px}
 
-@media (prefers-reduced-motion:reduce){.poolhead .n,.bar i.on.tip,.coin{animation:none}}
 
 /* ---------- match logistics: court booked + who brings what ---------- */
 .extras{margin:12px 0 4px}

@@ -139,3 +139,41 @@ describe('compressStarts / freeStartsForDay', () => {
     expect(freeStartsForDay(options, new Date(2026, 11, 31)).known).toBe(false)
   })
 })
+
+import { calendarWeeks, dayCells, defaultStart, freeCourts, freeForSlot, isFullyBooked } from './booking.js'
+
+describe('planning calendar', () => {
+  it('shows fixed Monday-to-Sunday weeks from the current week', () => {
+    const weeks = calendarWeeks(new Date(2026, 11, 18, 19, 0)) // Fri 18 Dec
+    expect(weeks).toHaveLength(5)
+    expect(weeks[0][0]).toEqual(new Date(2026, 11, 14))
+    expect(weeks[0][6]).toEqual(new Date(2026, 11, 20))
+    expect(weeks[4][6]).toEqual(new Date(2027, 0, 17))
+  })
+
+  it('splits weekday evenings and weekend days into half hours', () => {
+    expect(dayCells(new Date(2026, 11, 28))).toHaveLength(10) // Mon 17:30-22:30
+    expect(dayCells(new Date(2026, 11, 27))).toHaveLength(27) // Sun 09:00-22:30
+  })
+
+  it('reads free courts per cell from the snapshot', () => {
+    const availability = { days: [{ date: '2026-12-28', start: '17:30', free: [1, 2, 2, 0, 0, 2, 2, 2, 2, 1] }] }
+    const counts = freeCourts(availability, new Date(2026, 11, 28))
+    expect(counts).toEqual([1, 2, 2, 0, 0, 2, 2, 2, 2, 1])
+    expect(freeCourts(availability, new Date(2026, 11, 29))).toBeNull()
+    expect(freeForSlot(counts, 5, 120)).toBe(2)
+    expect(freeForSlot(counts, 2, 120)).toBe(0)
+    expect(freeForSlot(counts, 8, 120)).toBe(0) // runs past the end of the day
+  })
+
+  it('recognises a fully booked day', () => {
+    expect(isFullyBooked([0, 0, 0])).toBe(true)
+    expect(isFullyBooked([0, 1, 0])).toBe(false)
+    expect(isFullyBooked(null)).toBe(false)
+  })
+
+  it('defaults to the first start with a court free for the whole length', () => {
+    expect(defaultStart([0, 0, 1, 2, 2, 2, 0, 0, 0, 0], 10, 120)).toBe(2)
+    expect(defaultStart(null, 10, 120)).toBe(6)
+  })
+})

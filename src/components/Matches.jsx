@@ -2,7 +2,8 @@ import { useState } from 'react'
 import PlayerChip from './PlayerChip.jsx'
 import NightExtras from './NightExtras.jsx'
 import CourtBooking from './CourtBooking.jsx'
-import { bookableFrom, bookingForNight, formatDay, freeStartsForDay, isBookableYet, slotAvailability } from '../lib/booking.js'
+import PlanGame from './PlanGame.jsx'
+import { bookingForNight } from '../lib/booking.js'
 import AdminHistory from './AdminHistory.jsx'
 import {
   NIGHT_CAP,
@@ -12,15 +13,8 @@ import {
   isFull,
   joinedPlayers,
   playerName,
-  upcomingDays,
 } from '../lib/nights.js'
 import { downloadNightIcs } from '../lib/calendar.js'
-import { nightSavings } from '../lib/savings.js'
-
-const WEEKDAY_SHORT = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
-const DAYS = upcomingDays()
-const DEFAULT_TIME = '20:00'
-const DEFAULT_END_TIME = '21:30'
 
 function teamNames(players, ids) {
   return ids.map((id) => playerName(players, id)).join('+')
@@ -193,32 +187,7 @@ function GameCard({ night, players, me, booking, availability, onJoin, onLeave, 
 }
 
 export default function Matches({ nights, history, players, me, isAdmin, bookings = [], availability = null, onJoin, onLeave, onPlan, onDeleteNight, onAddHistory, onEditTime, onToggleCourtBooked, onToggleBringing, onBook, onCancelBooking }) {
-  const [selectedDay, setSelectedDay] = useState(4)
-  const [selectedTime, setSelectedTime] = useState(DEFAULT_TIME)
-  const [selectedEndTime, setSelectedEndTime] = useState(DEFAULT_END_TIME)
-  // Cronos is the default court, so the lever ships on and only gets flipped
-  // on the rare night the boys book somewhere else.
-  const [atCronos, setAtCronos] = useState(true)
-  const [message, setMessage] = useState('')
-
   if (!me) return null
-
-  function plannedSlot() {
-    const startsAt = combineDateAndTime(DAYS[selectedDay], selectedTime)
-    const endsAt = combineDateAndTime(DAYS[selectedDay], selectedEndTime)
-    if (endsAt <= startsAt) endsAt.setDate(endsAt.getDate() + 1)
-    return { startsAt, endsAt }
-  }
-
-  async function handlePlan() {
-    const { startsAt, endsAt } = plannedSlot()
-    await onPlan(startsAt, endsAt, atCronos)
-    setMessage(`★ PLANNED ${formatNightWhen(startsAt, endsAt)} — THE BOYS GOT A PUSH!`)
-  }
-
-  const { startsAt, endsAt } = plannedSlot()
-  const wouldSave = nightSavings({ starts_at: startsAt, ends_at: endsAt, at_cronos: atCronos })
-  const courtHint = atCronos ? courtHintFor(availability, startsAt, endsAt, DAYS[selectedDay]) : null
 
   return (
     <>
@@ -248,61 +217,7 @@ export default function Matches({ nights, history, players, me, isAdmin, booking
         )}
       </section>
 
-      <section>
-        <h2 className="p2">PLAN A GAME</h2>
-        <div className="box">
-          <div className="cal">
-            {DAYS.map((day, i) => (
-              <button
-                key={i}
-                className={selectedDay === i ? 'on' : ''}
-                onClick={() => setSelectedDay(i)}
-              >
-                {WEEKDAY_SHORT[day.getDay()]}
-                <span className="dn">{day.getDate()}</span>
-              </button>
-            ))}
-          </div>
-          <div className="timerow">
-            <input
-              type="time"
-              className="pxinput p2"
-              step={1800}
-              value={selectedTime}
-              onChange={(e) => setSelectedTime(e.target.value)}
-            />
-            <span className="timesep p2">TO</span>
-            <input
-              type="time"
-              className="pxinput p2"
-              step={1800}
-              value={selectedEndTime}
-              onChange={(e) => setSelectedEndTime(e.target.value)}
-            />
-          </div>
-          {courtHint && (
-            <div className="note" style={{ marginBottom: 10 }}>
-              {courtHint.map((line) => (
-                <div key={line}>{line}</div>
-              ))}
-            </div>
-          )}
-          <button
-            type="button"
-            className={`lever ${atCronos ? 'on' : ''}`}
-            aria-pressed={atCronos}
-            onClick={() => setAtCronos((on) => !on)}
-          >
-            <span className="track"><span className="knob"></span></span>
-            <span className="txt">
-              {atCronos ? 'BOOKED AT CRONOS' : 'BOOKED ELSEWHERE'}
-              <small>{wouldSave > 0 ? `ADDS €${wouldSave} TO THE POOL` : 'NOTHING BANKED THIS NIGHT'}</small>
-            </span>
-          </button>
-          <button className="shuf" onClick={handlePlan}>PLAN GAME</button>
-          <div className="bookmsg">{message}</div>
-        </div>
-      </section>
+      <PlanGame nights={nights} bookings={bookings} availability={availability} onPlan={onPlan} />
 
       <section>
         <h2 className="p2">HISTORY</h2>
@@ -319,17 +234,3 @@ export default function Matches({ nights, history, players, me, isAdmin, booking
   )
 }
 
-// What the plan form says about the Cronos courts for the chosen slot and day,
-// from the booking agent's latest snapshot. Null when there's nothing to say.
-function courtHintFor(availability, startsAt, endsAt, day) {
-  if (!isBookableYet(startsAt)) {
-    return [`★ COURTS FOR THIS DAY OPEN ${formatDay(bookableFrom(startsAt))} 00:00`]
-  }
-  const slot = slotAvailability(availability?.options, startsAt, endsAt)
-  if (!slot.known) return null
-  const lines = [slot.free ? `★ COURT ${slot.courts.join(' + ')} FREE AT THIS TIME` : '★ NO COURT FREE AT THIS TIME']
-  const dayFree = freeStartsForDay(availability.options, day)
-  if (dayFree.twoHours) lines.push(`2H FREE FROM: ${dayFree.twoHours}`)
-  if (dayFree.ninety) lines.push(`1.5H FREE FROM: ${dayFree.ninety}`)
-  return lines
-}

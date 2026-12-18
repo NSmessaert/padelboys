@@ -6,7 +6,6 @@ import EmptyView from './components/EmptyView.jsx'
 import Onboarding from './components/Onboarding.jsx'
 import Account from './components/Account.jsx'
 import NextGame from './components/NextGame.jsx'
-import PrizePool from './components/PrizePool.jsx'
 import Matches from './components/Matches.jsx'
 import Log from './components/Log.jsx'
 import Ranking from './components/Ranking.jsx'
@@ -374,13 +373,13 @@ export default function App() {
     if (error) console.error('failed to shuffle night', error)
   }
 
-  async function handlePlan(startsAt, endsAt, atCronos) {
+  // Every game is at Cronos (at_cronos stays true in the database).
+  async function handlePlan(startsAt, endsAt) {
     const { data, error } = await supabase
       .from('game_nights')
       .insert({
         starts_at: startsAt.toISOString(),
         ends_at: endsAt?.toISOString() ?? null,
-        at_cronos: atCronos,
         created_by: playerId,
       })
       .select()
@@ -666,7 +665,6 @@ export default function App() {
           <EmptyView title="NO NEXT GAME YET" note="plan one via the matches tab" />
         )}
         {rankings.length > 0 && <Ranking rankings={rankings} players={roster} />}
-        <PrizePool nights={nights} nextNight={nextNight} />
       </>
     ),
     matches: (
