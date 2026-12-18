@@ -122,6 +122,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
             return (
               <button key={dateKey(d)} className={classes} disabled={isPast} onClick={() => setDay(d)}>
                 <span className="dn">{d.getDate()}</span>
+                {full && <span className="fulltag">FULL</span>}
                 <span className="mk">
                   {marks?.planned && <i className="dot" title="game planned" />}
                   {marks?.booked && <i className="star" title="court booked">★</i>}
@@ -130,14 +131,11 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
             )
           })}
         </div>
-        <div className="note" style={{ marginTop: 4 }}>
-          dashed weeks aren't open at cronos yet: a court booked there waits until they open
-        </div>
 
         <div className="dayhead">
           <span className="p2">{formatDay(day)}</span>
-          <span className="note" style={{ marginTop: 0 }}>
-            {!bookable ? `opens ${formatDay(bookableFrom(day)).toLowerCase()}` : age ? `courts as of ${age.toLowerCase()}` : ''}
+          <span className="age">
+            {!bookable ? `OPENS ${formatDay(bookableFrom(day))}` : age ? `AS OF ${age}` : ''}
           </span>
         </div>
 
@@ -179,8 +177,8 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
           ))}
         </div>
         <div className="slotsum">
-          <span className="p2">{timeKey(startsAt)}-{timeKey(endsAt)}</span>
-          <span className={free === 0 || past ? 'bad' : ''}>{summary}</span>
+          <div className="when p2">{timeKey(startsAt)}-{timeKey(endsAt)}</div>
+          <div className={free === 0 || past ? 'bad' : ''}>{summary}</div>
         </div>
 
         <button className="shuf" onClick={handlePlan}>PLAN GAME</button>
