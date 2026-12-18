@@ -6,7 +6,16 @@ import AvatarEditor from './AvatarEditor.jsx'
 
 const SAVE_DEBOUNCE_MS = 500
 
-export default function Account({ me, email, onRename, onAvatarChange, onSignOut }) {
+export default function Account({
+  me,
+  email,
+  waiting = [],
+  onApprovePlayer,
+  onDeclinePlayer,
+  onRename,
+  onAvatarChange,
+  onSignOut,
+}) {
   const [name, setName] = useState(me?.name ?? '')
   const [message, setMessage] = useState('')
   const [pushOn, setPushOn] = useState(false)
@@ -80,6 +89,7 @@ export default function Account({ me, email, onRename, onAvatarChange, onSignOut
           <AvatarEditor me={me} onAvatarChange={onAvatarChange} />
         </div>
       </section>
+      {waiting.length > 0 && <WaitingPlayers waiting={waiting} onApprove={onApprovePlayer} onDecline={onDeclinePlayer} />}
       <section>
         <h2 className="p2">NOTIFICATIONS</h2>
         <div className="box">
@@ -103,5 +113,35 @@ export default function Account({ me, email, onRename, onAvatarChange, onSignOut
         </div>
       </section>
     </>
+  )
+}
+
+// Admin only (App passes an empty list to everyone else): new accounts that
+// signed in with Google and are waiting to be let in.
+function WaitingPlayers({ waiting, onApprove, onDecline }) {
+  const [busyId, setBusyId] = useState(null)
+
+  async function act(fn, id) {
+    setBusyId(id)
+    await fn(id)
+    setBusyId(null)
+  }
+
+  return (
+    <section>
+      <h2 className="p2">WAITING TO JOIN</h2>
+      <div className="box">
+        {waiting.map((p) => (
+          <div key={p.id} className="me" style={{ marginBottom: 12 }}>
+            <Avatar player={p} />
+            <div className="hint">{p.name}</div>
+            <div className="obrow">
+              <button className="shuf" disabled={busyId === p.id} onClick={() => act(onApprove, p.id)}>LET IN</button>
+              <button className="shuf ghost" disabled={busyId === p.id} onClick={() => act(onDecline, p.id)}>DECLINE</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }

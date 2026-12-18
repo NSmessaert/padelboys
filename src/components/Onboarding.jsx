@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { sanitizeUsername } from '../lib/identity.js'
 
-// Three stages, in order: the add-to-home-screen hint (once per device), sign
+// Four stages, in order: the add-to-home-screen hint (once per device), sign
 // in with Google, then — only on an account's first login — pick a username,
-// which creates that account's player.
-export default function Onboarding({ stage, onPwaContinue, onSignIn, onCreatePlayer, onSignOut }) {
+// which creates that account's player, and finally wait until the admin lets
+// that player in.
+export default function Onboarding({ stage, onPwaContinue, onSignIn, onCreatePlayer, onCheckAgain, onSignOut }) {
   return (
     <div className="ob on">
       <div className="starfield">
@@ -14,6 +15,7 @@ export default function Onboarding({ stage, onPwaContinue, onSignIn, onCreatePla
       {stage === 'pwa' && <PwaHint onContinue={onPwaContinue} />}
       {stage === 'signin' && <SignIn onSignIn={onSignIn} />}
       {stage === 'create' && <CreatePlayer onCreate={onCreatePlayer} onSignOut={onSignOut} />}
+      {stage === 'waiting' && <Waiting onCheckAgain={onCheckAgain} onSignOut={onSignOut} />}
     </div>
   )
 }
@@ -111,6 +113,28 @@ function CreatePlayer({ onCreate, onSignOut }) {
           <button type="button" className="shuf ghost" onClick={onSignOut}>SIGN OUT</button>
         </div>
       </form>
+    </>
+  )
+}
+
+// The account exists but the admin hasn't let it in yet. Approval arrives live
+// over realtime; CHECK AGAIN is there for when the socket was asleep.
+function Waiting({ onCheckAgain, onSignOut }) {
+  return (
+    <>
+      <div className="obtitle p2">
+        ALMOST
+        <br />
+        THERE
+      </div>
+      <div className="box">
+        <div className="obnote" style={{ marginBottom: 10 }}>WAITING FOR THE ADMIN TO LET YOU IN</div>
+        <div className="obnote">ask in the group chat if it takes a while</div>
+        <div className="obrow">
+          <button type="button" className="shuf" onClick={onCheckAgain}>CHECK AGAIN</button>
+          <button type="button" className="shuf ghost" onClick={onSignOut}>SIGN OUT</button>
+        </div>
+      </div>
     </>
   )
 }

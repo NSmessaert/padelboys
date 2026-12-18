@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Splash from './components/Splash.jsx'
 import Header, { Ticker } from './components/Header.jsx'
 import BottomNav from './components/BottomNav.jsx'
@@ -167,7 +167,13 @@ export default function App() {
         )
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'players' }, (payload) => {
-        setPlayers((prev) => prev.map((p) => (p.id === payload.new.id ? payload.new : p)))
+        // A player who was just let in shows up as an update of a row we
+        // couldn't see before, so add it if it's new.
+        setPlayers((prev) =>
+          prev.some((p) => p.id === payload.new.id)
+            ? prev.map((p) => (p.id === payload.new.id ? payload.new : p))
+            : [...prev, payload.new].sort((a, b) => a.sort_order - b.sort_order),
+        )
       })
       .subscribe()
 
@@ -242,6 +248,16 @@ export default function App() {
     watchForUpdates(() => setUpdateAvailable(true))
   }, [])
 
+  // Nights are only readable once the admin has let you in; load them the
+  // moment that happens instead of waiting for the next app refresh.
+  const myRow = userId ? players.find((p) => p.user_id === userId) : undefined
+  const myApproval = myRow === undefined ? undefined : myRow.approved === true
+  const lastApproval = useRef(undefined)
+  useEffect(() => {
+    if (lastApproval.current === false && myApproval === true) loadNights()
+    lastApproval.current = myApproval
+  }, [myApproval])
+
   // iOS suspends the PWA's realtime socket while backgrounded and missed
   // events are never replayed, so the state on screen goes stale. Refetch
   // everything whenever the app returns to the foreground.
@@ -261,6 +277,10 @@ export default function App() {
   const me = userId ? (players.find((p) => p.user_id === userId) ?? null) : null
   const playerId = me?.id ?? null
   const admin = isAdmin(me)
+  // Accounts waiting for the admin aren't players yet: only the admin can see
+  // them, and they stay out of the roster, rankings and ticker.
+  const roster = players.filter((p) => p.approved)
+  const waiting = admin ? players.filter((p) => !p.approved) : []
   const upcomingNights = nights.filter((n) => isUpcomingNight(n))
   const pendingNights = nights.filter((n) => isPendingNight(n))
   const sortedNights = [...upcomingNights].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))
@@ -270,9 +290,9 @@ export default function App() {
     .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))
   const finishedSets = finishedNightsChronological.flatMap((n) => n.sets)
   const ratings = computeRatings(finishedSets)
-  const rankings = computeRankings(finishedSets, players.map((p) => p.id))
+  const rankings = computeRankings(finishedSets, roster.map((p) => p.id))
   const history = [...finishedNightsChronological].reverse()
-  const tickerItems = buildTickerItems(rankings, players, nextNight)
+  const tickerItems = buildTickerItems(rankings, roster, nextNight)
 
   async function handleJoin(nightId) {
     if (!playerId) return
@@ -491,6 +511,26 @@ export default function App() {
     return 'ok'
   }
 
+  async function handleApprovePlayer(id) {
+    const { error } = await supabase.rpc('approve_player', { p_player_id: id })
+    if (error) {
+      console.error('failed to approve player', error)
+      return false
+    }
+    setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, approved: true } : p)))
+    return true
+  }
+
+  async function handleDeclinePlayer(id) {
+    const { error } = await supabase.rpc('decline_player', { p_player_id: id })
+    if (error) {
+      console.error('failed to decline player', error)
+      return false
+    }
+    setPlayers((prev) => prev.filter((p) => p.id !== id))
+    return true
+  }
+
   async function handleSignOut() {
     // This device shouldn't keep getting the signed-out player's pushes.
     try {
@@ -528,7 +568,9 @@ export default function App() {
         ? 'signin'
         : session && rosterLoaded && !me
           ? 'create'
-          : null
+          : me && !me.approved
+            ? 'waiting'
+            : null
 
   const VIEWS = {
     home: (
@@ -536,7 +578,7 @@ export default function App() {
         {nextNight ? (
           <NextGame
             night={nextNight}
-            players={players}
+            players={roster}
             ratings={ratings}
             onShuffle={handleShuffle}
             shuffleToken={shuffleToken?.nightId === nextNight.id ? shuffleToken.token : null}
@@ -544,7 +586,7 @@ export default function App() {
         ) : (
           <EmptyView title="NO NEXT GAME YET" note="plan one via the matches tab" />
         )}
-        {rankings.length > 0 && <Ranking rankings={rankings} players={players} />}
+        {rankings.length > 0 && <Ranking rankings={rankings} players={roster} />}
         <PrizePool nights={nights} nextNight={nextNight} />
       </>
     ),
@@ -552,7 +594,7 @@ export default function App() {
       <Matches
         nights={sortedNights}
         history={history}
-        players={players}
+        players={roster}
         me={me}
         isAdmin={admin}
         onJoin={handleJoin}
@@ -569,7 +611,7 @@ export default function App() {
       <Log
         nights={pendingNights}
         allNights={nights}
-        players={players}
+        players={roster}
         me={me}
         isAdmin={admin}
         onLogSet={handleLogSet}
@@ -580,7 +622,7 @@ export default function App() {
     ),
     stats:
       finishedSets.length > 0 ? (
-        <Stats sets={finishedSets} players={players} rankings={rankings} />
+        <Stats sets={finishedSets} players={roster} rankings={rankings} />
       ) : (
         <EmptyView title="NO STATS YET" note="play a few sets to unlock rankings" />
       ),
@@ -588,6 +630,9 @@ export default function App() {
       <Account
         me={me}
         email={session?.user?.email}
+        waiting={waiting}
+        onApprovePlayer={handleApprovePlayer}
+        onDeclinePlayer={handleDeclinePlayer}
         onRename={handleRename}
         onAvatarChange={handleAvatarChange}
         onSignOut={handleSignOut}
@@ -609,10 +654,12 @@ export default function App() {
             onPwaContinue={handlePwaContinue}
             onSignIn={handleSignIn}
             onCreatePlayer={handleCreatePlayer}
+            onCheckAgain={loadRoster}
             onSignOut={handleSignOut}
           />
         )}
         {loaded &&
+          me?.approved &&
           Object.entries(VIEWS).map(([id, content]) => (
             <div key={id} className={`view ${view === id ? 'on' : ''}`}>
               {content}
