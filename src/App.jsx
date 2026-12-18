@@ -103,6 +103,10 @@ export default function App() {
   const [view, setView] = useState('home')
   const [players, setPlayers] = useState([])
   const [nights, setNights] = useState([])
+  // Cronos court bookings (one row per BOOK) and the booking agent's latest
+  // snapshot of when a court is free. Both are only readable once let in.
+  const [bookings, setBookings] = useState([])
+  const [availability, setAvailability] = useState(null)
   // undefined while Supabase restores the session (or finishes the Google
   // redirect), then the session or null.
   const [session, setSession] = useState(undefined)
@@ -244,6 +248,46 @@ export default function App() {
     }
   }, [userId])
 
+  function loadBookings() {
+    supabase
+      .from('court_bookings')
+      .select('*')
+      .order('requested_at')
+      .then(({ data, error }) => {
+        if (error) console.error('failed to load court bookings', error)
+        else setBookings(data ?? [])
+      })
+    supabase
+      .from('court_availability')
+      .select('updated_at, options')
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error) console.error('failed to load court availability', error)
+        else setAvailability(data ?? null)
+      })
+  }
+
+  useEffect(() => {
+    if (!userId) {
+      setBookings([])
+      setAvailability(null)
+      return
+    }
+    loadBookings()
+
+    const upsert = (row) =>
+      setBookings((prev) => (prev.some((b) => b.id === row.id) ? prev.map((b) => (b.id === row.id ? row : b)) : [...prev, row]))
+    const channel = supabase
+      .channel('court-bookings-changes')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'court_bookings' }, (payload) => upsert(payload.new))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'court_bookings' }, (payload) => upsert(payload.new))
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [userId])
+
   useEffect(() => {
     watchForUpdates(() => setUpdateAvailable(true))
   }, [])
@@ -254,7 +298,10 @@ export default function App() {
   const myApproval = myRow === undefined ? undefined : myRow.approved === true
   const lastApproval = useRef(undefined)
   useEffect(() => {
-    if (lastApproval.current === false && myApproval === true) loadNights()
+    if (lastApproval.current === false && myApproval === true) {
+      loadNights()
+      loadBookings()
+    }
     lastApproval.current = myApproval
   }, [myApproval])
 
@@ -267,6 +314,7 @@ export default function App() {
       if (userId) {
         loadRoster()
         loadNights()
+        loadBookings()
       }
       checkForUpdate()
     }
@@ -511,6 +559,37 @@ export default function App() {
     return 'ok'
   }
 
+  // BOOK / CANCEL return true, or a short message to show under the night.
+  async function handleBook(nightId) {
+    const { data, error } = await supabase.rpc('request_court_booking', { p_night_id: nightId })
+    if (error) {
+      console.error('failed to request a court booking', error)
+      return error.message?.toUpperCase() ?? false
+    }
+    setBookings((prev) => (prev.some((b) => b.id === data.id) ? prev : [...prev, data]))
+    return true
+  }
+
+  async function handleCancelBooking(bookingId) {
+    const { data, error } = await supabase.rpc('cancel_court_booking', { p_booking_id: bookingId })
+    if (error) {
+      console.error('failed to cancel a court booking', error)
+      return error.message?.toUpperCase() ?? false
+    }
+    setBookings((prev) => prev.map((b) => (b.id === data.id ? data : b)))
+    return true
+  }
+
+  async function handleSetCanBook(id, canBook) {
+    const { error } = await supabase.rpc('set_player_can_book', { p_player_id: id, p_can_book: canBook })
+    if (error) {
+      console.error('failed to change booking rights', error)
+      return false
+    }
+    setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, can_book: canBook } : p)))
+    return true
+  }
+
   async function handleApprovePlayer(id) {
     const { error } = await supabase.rpc('approve_player', { p_player_id: id })
     if (error) {
@@ -605,6 +684,10 @@ export default function App() {
         onEditTime={handleEditTime}
         onToggleCourtBooked={handleToggleCourtBooked}
         onToggleBringing={handleToggleBringing}
+        bookings={bookings}
+        availability={availability}
+        onBook={handleBook}
+        onCancelBooking={handleCancelBooking}
       />
     ),
     log: (
@@ -631,6 +714,8 @@ export default function App() {
         me={me}
         email={session?.user?.email}
         waiting={waiting}
+        roster={admin ? roster : []}
+        onSetCanBook={handleSetCanBook}
         onApprovePlayer={handleApprovePlayer}
         onDeclinePlayer={handleDeclinePlayer}
         onRename={handleRename}

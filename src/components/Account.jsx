@@ -10,6 +10,8 @@ export default function Account({
   me,
   email,
   waiting = [],
+  roster = [],
+  onSetCanBook,
   onApprovePlayer,
   onDeclinePlayer,
   onRename,
@@ -90,6 +92,7 @@ export default function Account({
         </div>
       </section>
       {waiting.length > 0 && <WaitingPlayers waiting={waiting} onApprove={onApprovePlayer} onDecline={onDeclinePlayer} />}
+      {roster.length > 1 && <BookingRights roster={roster} onSetCanBook={onSetCanBook} />}
       <section>
         <h2 className="p2">NOTIFICATIONS</h2>
         <div className="box">
@@ -141,6 +144,42 @@ function WaitingPlayers({ waiting, onApprove, onDecline }) {
             </div>
           </div>
         ))}
+      </div>
+    </section>
+  )
+}
+
+// Admin only (App passes an empty roster to everyone else): who may tap BOOK.
+// Courts are booked in the admin's name, so the admin always can.
+function BookingRights({ roster, onSetCanBook }) {
+  const [busyId, setBusyId] = useState(null)
+
+  async function toggle(p) {
+    setBusyId(p.id)
+    await onSetCanBook(p.id, !p.can_book)
+    setBusyId(null)
+  }
+
+  return (
+    <section>
+      <h2 className="p2">COURT BOOKING</h2>
+      <div className="box">
+        <div className="note" style={{ marginTop: 0, marginBottom: 10 }}>who may book cronos courts (in your name)</div>
+        {roster
+          .filter((p) => !p.is_admin)
+          .map((p) => (
+            <div key={p.id} className="loggedset">
+              <span>{p.name}</span>
+              <button
+                type="button"
+                className={p.can_book ? 'joinbtn' : 'calbtn'}
+                disabled={busyId === p.id}
+                onClick={() => toggle(p)}
+              >
+                {p.can_book ? 'CAN BOOK' : 'NO'}
+              </button>
+            </div>
+          ))}
       </div>
     </section>
   )

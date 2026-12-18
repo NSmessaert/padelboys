@@ -1,0 +1,196 @@
+// The booking agent's only door into the app. The agent runs on the admin's
+// own machine with the admin's Cronos sign-in; it never gets a database key.
+// It authenticates with AGENT_SECRET (a Supabase function secret) and can do
+// exactly three things:
+//
+//   { "action": "tasks" }
+//       booking requests that need work: requested, queued, cancel_requested
+//   { "action": "report", "id": "...", "from": "requested", "status": "booked",
+//     "court": 1, "cronos_booking_id": 14600, "message": "..." }
+//       the outcome for one request. `from` is the status the agent acted on;
+//       if a player changed the row in the meantime (e.g. cancelled while the
+//       agent was booking), nothing is written and the reply says so, so the
+//       agent can undo what it did at Cronos.
+//   { "action": "availability", "options": [ ... ] }
+//       when a court is free, as the agent's booking script computes it
+//
+// Deploy without Supabase's JWT check (the agent has no Supabase login):
+//   npx supabase functions deploy booking-agent --no-verify-jwt
+import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { sendWebPush, PushPayload } from '../_shared/push.ts'
+import { formatNightWhen } from '../_shared/format.ts'
+
+const ALLOWED: Record<string, string[]> = {
+  requested: ['queued', 'booked', 'failed'],
+  queued: ['queued', 'booked', 'failed'],
+  cancel_requested: ['cancel_requested', 'cancelled'],
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+
+// Constant-time comparison, so the secret can't be guessed byte by byte.
+function sameSecret(a: string, b: string): boolean {
+  const ea = new TextEncoder().encode(a)
+  const eb = new TextEncoder().encode(b)
+  let diff = ea.length ^ eb.length
+  for (let i = 0; i < Math.max(ea.length, eb.length); i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0)
+  return diff === 0
+}
+
+async function pushToPlayers(supabase: SupabaseClient, playerIds: string[], payload: PushPayload) {
+  if (playerIds.length === 0) return
+  const { data: subs, error } = await supabase
+    .from('push_subscriptions')
+    .select('id, endpoint, p256dh, auth')
+    .in('player_id', playerIds)
+  if (error) {
+    console.error('failed to load subscriptions', error)
+    return
+  }
+  const expired: string[] = []
+  await Promise.all(
+    (subs ?? []).map(async (sub) => {
+      const result = await sendWebPush(sub, payload)
+      if (result.expired) expired.push(sub.id)
+    }),
+  )
+  if (expired.length > 0) await supabase.from('push_subscriptions').delete().in('id', expired)
+}
+
+async function joinedPlayerIds(supabase: SupabaseClient, nightId: string | null): Promise<string[]> {
+  if (!nightId) return []
+  const { data } = await supabase.from('night_players').select('player_id').eq('night_id', nightId)
+  return (data ?? []).map((r) => r.player_id)
+}
+
+async function adminIds(supabase: SupabaseClient): Promise<string[]> {
+  const { data } = await supabase.from('players').select('id').eq('is_admin', true)
+  return (data ?? []).map((r) => r.id)
+}
+
+async function report(supabase: SupabaseClient, body: Record<string, unknown>) {
+  const { id, from, status } = body as { id?: string; from?: string; status?: string }
+  if (!id || !from || !status || !(from in ALLOWED) || !ALLOWED[from].includes(status)) {
+    return json({ error: `can't go from ${from} to ${status}` }, 400)
+  }
+  const court = body.court == null ? null : Number(body.court)
+  const cronosId = body.cronos_booking_id == null ? null : Number(body.cronos_booking_id)
+  if (status === 'booked' && (![1, 2].includes(court as number) || !Number.isInteger(cronosId))) {
+    return json({ error: 'a booked court needs court (1 or 2) and cronos_booking_id' }, 400)
+  }
+  const message = typeof body.message === 'string' ? body.message.slice(0, 200) : null
+
+  const update: Record<string, unknown> = { status, message, updated_at: new Date().toISOString() }
+  if (status === 'booked') {
+    update.court = court
+    update.cronos_booking_id = cronosId
+  }
+
+  // Only write if nobody changed the row since the agent fetched it.
+  const { data: rows, error } = await supabase
+    .from('court_bookings')
+    .update(update)
+    .eq('id', id)
+    .eq('status', from)
+    .select('id, night_id, starts_at, status, court, requested_by')
+  if (error) {
+    console.error('report failed', error)
+    return json({ error: 'database error' }, 500)
+  }
+  if (!rows || rows.length === 0) {
+    const { data: current } = await supabase.from('court_bookings').select('status').eq('id', id).maybeSingle()
+    return json({ ok: false, current: current?.status ?? 'gone' }, 409)
+  }
+
+  const row = rows[0]
+  const when = formatNightWhen(row.starts_at)
+  if (status === 'booked') {
+    if (row.night_id) await supabase.from('game_nights').update({ court_booked: true }).eq('id', row.night_id)
+    await pushToPlayers(supabase, await joinedPlayerIds(supabase, row.night_id), {
+      title: 'COURT BOOKED',
+      body: `${when} · COURT ${row.court}`,
+      url: '/',
+    })
+  } else if (status === 'failed') {
+    const who = new Set([...(row.requested_by ? [row.requested_by] : []), ...(await adminIds(supabase))])
+    await pushToPlayers(supabase, [...who], {
+      title: 'BOOKING FAILED',
+      body: message ? `${when} · ${message}` : when,
+      url: '/',
+    })
+  } else if (status === 'cancelled' && from === 'cancel_requested') {
+    if (row.night_id) await supabase.from('game_nights').update({ court_booked: false }).eq('id', row.night_id)
+    await pushToPlayers(supabase, await joinedPlayerIds(supabase, row.night_id), {
+      title: 'COURT CANCELLED',
+      body: when,
+      url: '/',
+    })
+  }
+  return json({ ok: true, status })
+}
+
+async function saveAvailability(supabase: SupabaseClient, body: Record<string, unknown>) {
+  const options = body.options
+  if (!Array.isArray(options) || options.length > 2000) {
+    return json({ error: 'options must be a list (at most 2000 entries)' }, 400)
+  }
+  // Keep only the fields the app shows; anything else the agent sends is dropped.
+  const clean = options
+    .filter((o) => o && typeof o === 'object')
+    .map((o) => ({
+      date: String(o.date ?? ''),
+      start: String(o.start ?? ''),
+      end: String(o.end ?? ''),
+      minutes: Number(o.minutes ?? 0),
+      courts_free: Array.isArray(o.courts_free) ? o.courts_free.map(Number).filter((c: number) => c === 1 || c === 2) : [],
+    }))
+    .filter((o) => /^\d{4}-\d{2}-\d{2}$/.test(o.date) && /^\d{2}:\d{2}$/.test(o.start) && /^\d{2}:\d{2}$/.test(o.end))
+  const { error } = await supabase
+    .from('court_availability')
+    .upsert({ id: 1, options: clean, updated_at: new Date().toISOString() })
+  if (error) {
+    console.error('saving availability failed', error)
+    return json({ error: 'database error' }, 500)
+  }
+  return json({ ok: true, saved: clean.length })
+}
+
+Deno.serve(async (req) => {
+  const secret = Deno.env.get('AGENT_SECRET') ?? ''
+  if (secret.length < 32 || !sameSecret(req.headers.get('x-agent-secret') ?? '', secret)) {
+    return json({ error: 'unauthorised' }, 401)
+  }
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
+
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return json({ error: 'body must be JSON' }, 400)
+  }
+
+  const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+
+  switch (body.action) {
+    case 'tasks': {
+      const { data, error } = await supabase
+        .from('court_bookings')
+        .select('id, status, starts_at, ends_at, court, cronos_booking_id, requested_at')
+        .in('status', ['requested', 'queued', 'cancel_requested'])
+        .order('requested_at')
+      if (error) {
+        console.error('loading tasks failed', error)
+        return json({ error: 'database error' }, 500)
+      }
+      return json({ tasks: data ?? [] })
+    }
+    case 'report':
+      return report(supabase, body)
+    case 'availability':
+      return saveAvailability(supabase, body)
+    default:
+      return json({ error: 'unknown action' }, 400)
+  }
+})
