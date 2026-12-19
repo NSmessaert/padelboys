@@ -194,6 +194,22 @@ export function freeCourts(availability, day) {
   })
 }
 
+// Where a game sits in its day's half-hour cells, and which run of `size`
+// cells to show around it: the game roughly centred, clamped to the day.
+// Weekday evenings are exactly one row, so they always show 17:30-22:30.
+// Null when the game doesn't line up with the day's cells (an old game
+// planned outside the court hours, say).
+export function gameWindow(startsAt, endsAt, size = CELLS_PER_ROW) {
+  const start = new Date(startsAt)
+  const cells = dayCells(startOfDay(start))
+  const index = cells.findIndex((c) => c.getTime() === start.getTime())
+  const span = Math.round((new Date(endsAt) - start) / (30 * 60000))
+  if (index < 0 || span < 1 || index + span > cells.length) return null
+  const show = Math.min(size, cells.length)
+  const from = Math.max(0, Math.min(index - Math.floor((show - span) / 2), cells.length - show))
+  return { cells, index, span, from, to: from + show }
+}
+
 // Courts free for the whole of a slot: the lowest count over its cells.
 export function freeForSlot(counts, startIndex, minutes) {
   if (!counts) return null

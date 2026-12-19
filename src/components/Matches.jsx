@@ -3,7 +3,7 @@ import PlayerChip from './PlayerChip.jsx'
 import NightExtras from './NightExtras.jsx'
 import CourtBooking from './CourtBooking.jsx'
 import PlanGame from './PlanGame.jsx'
-import SlotPicker, { pickedSlot } from './SlotPicker.jsx'
+import SlotPicker, { GameStrip, pickedSlot } from './SlotPicker.jsx'
 import { bookingForNight, dayCells, hasLiveBooking, isBookedNight, minutesBetween, startOfDay, timeKey } from '../lib/booking.js'
 import AdminHistory from './AdminHistory.jsx'
 import {
@@ -175,6 +175,7 @@ function PlannedRow({ night, players, me, booking, availability, onJoin, onLeave
         <span className="d p2">{formatNightWhen(night.starts_at, night.ends_at)}</span>
         <span className="c p2">{joined.length}/{NIGHT_CAP}</span>
       </div>
+      {!editing && <GameStrip startsAt={night.starts_at} endsAt={night.ends_at} availability={availability} />}
       <div className="avs">
         {joined.map((p) => (
           <PlayerChip key={p.id} player={p} />
