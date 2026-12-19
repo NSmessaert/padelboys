@@ -209,6 +209,9 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .strip .cell.unknown{border-style:dashed}
 .strip .cell.past{opacity:.3;cursor:default}
 .strip .cell.pick{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun)}
+.gamestrip{margin:2px 0 4px}
+.gamestrip .stripk{font-size:12px;margin:0 0 2px}
+.gamestrip .cell{height:16px;cursor:default}
 .lens{display:flex;gap:8px;margin:12px 0 8px}
 .slotsum{font-size:18px;color:var(--free);margin-bottom:12px}
 .slotsum .when{font-size:14px;color:var(--cream);margin-bottom:6px}

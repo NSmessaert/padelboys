@@ -6,7 +6,9 @@ import {
   formatDay,
   freeCourts,
   freeForSlot,
+  gameWindow,
   isBookableYet,
+  startOfDay,
   timeKey,
 } from '../lib/booking.js'
 
@@ -91,5 +93,38 @@ export default function SlotPicker({ day, availability, startIndex, minutes, onS
         <div className={free === 0 || past ? 'bad' : ''}>{summary}</div>
       </div>
     </>
+  )
+}
+
+// Read-only version of the strip for a planned game: the game's half hours
+// outlined like a picked slot, so its length shows at a glance, with the
+// courts-free bars from the agent's snapshot behind it.
+export function GameStrip({ startsAt, endsAt, availability }) {
+  const w = gameWindow(startsAt, endsAt)
+  if (!w) return null
+  const counts = freeCourts(availability, startOfDay(new Date(startsAt)))
+  const shown = w.cells.slice(w.from, w.to)
+  const cols = { gridTemplateColumns: `repeat(${shown.length}, 1fr)` }
+
+  return (
+    <div className="gamestrip" aria-hidden="true">
+      <div className="stripk" style={cols}>
+        {shown.map((c) => (
+          <span key={c.getTime()}>{c.getMinutes() === 0 ? timeKey(c) : ''}</span>
+        ))}
+      </div>
+      <div className="strip" style={cols}>
+        {shown.map((c, j) => {
+          const i = w.from + j
+          const count = counts?.[i]
+          const picked = i >= w.index && i < w.index + w.span
+          return (
+            <span key={c.getTime()} className={`cell ${counts ? '' : 'unknown'} ${picked ? 'pick' : ''}`}>
+              {counts && count > 0 && <i style={{ height: count === 2 ? '100%' : '50%' }} />}
+            </span>
+          )
+        })}
+      </div>
+    </div>
   )
 }
