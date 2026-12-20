@@ -32,6 +32,11 @@ export default function AvatarEditor({ me, onAvatarChange }) {
   const [note, setNote] = useState('')
   const painting = useRef(false)
   const saveTimer = useRef(null)
+  // The drawing waiting for its debounced save, so closing the editor mid-wait
+  // still saves the last strokes.
+  const pendingSave = useRef(null)
+  const onAvatarChangeRef = useRef(onAvatarChange)
+  onAvatarChangeRef.current = onAvatarChange
   // Mirrors `cells` so a fast drag painting several cells in one frame always
   // reads the latest grid instead of the value captured at render.
   const cellsRef = useRef(cells)
@@ -43,9 +48,16 @@ export default function AvatarEditor({ me, onAvatarChange }) {
     setCells(next)
     setNote('')
     clearTimeout(saveTimer.current)
+    pendingSave.current = null
   }, [me?.id])
 
-  useEffect(() => () => clearTimeout(saveTimer.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(saveTimer.current)
+      if (pendingSave.current) onAvatarChangeRef.current(pendingSave.current)
+    },
+    [],
+  )
 
   // The player's private list of saved avatars.
   const [saved, setSaved] = useState([])
@@ -124,7 +136,9 @@ export default function AvatarEditor({ me, onAvatarChange }) {
     setCells(next)
     setNote('')
     clearTimeout(saveTimer.current)
+    pendingSave.current = encodeCells(next)
     saveTimer.current = setTimeout(() => {
+      pendingSave.current = null
       onAvatarChange(encodeCells(next)).then((ok) => setNote(ok ? '★ SAVED' : '★ COULD NOT SAVE'))
     }, SAVE_DEBOUNCE_MS)
   }

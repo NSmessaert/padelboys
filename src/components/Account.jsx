@@ -23,6 +23,7 @@ export default function Account({
   const [pushOn, setPushOn] = useState(false)
   const [pushBusy, setPushBusy] = useState(false)
   const [pushNote, setPushNote] = useState('')
+  const [editingAvatar, setEditingAvatar] = useState(false)
   const saveTimer = useRef(null)
 
   useEffect(() => {
@@ -71,6 +72,7 @@ export default function Account({
 
   return (
     <>
+      {waiting.length > 0 && <WaitingPlayers waiting={waiting} onApprove={onApprovePlayer} onDecline={onDeclinePlayer} />}
       <section>
         <h2 className="p2">ACCOUNT</h2>
         <div className="box">
@@ -88,10 +90,20 @@ export default function Account({
           />
           <div className="note">{message}</div>
           <div className="hint" style={{ marginTop: 16 }}>YOUR AVATAR:</div>
-          <AvatarEditor me={me} onAvatarChange={onAvatarChange} />
+          {editingAvatar ? (
+            <>
+              <AvatarEditor me={me} onAvatarChange={onAvatarChange} />
+              <button type="button" className="editav done" onClick={() => setEditingAvatar(false)}>
+                <span className="ic">✓</span> DONE
+              </button>
+            </>
+          ) : (
+            <button type="button" className="editav" onClick={() => setEditingAvatar(true)}>
+              <span className="ic">✎</span> EDIT AVATAR
+            </button>
+          )}
         </div>
       </section>
-      {waiting.length > 0 && <WaitingPlayers waiting={waiting} onApprove={onApprovePlayer} onDecline={onDeclinePlayer} />}
       {roster.length > 1 && <BookingRights roster={roster} onSetCanBook={onSetCanBook} />}
       <section>
         <h2 className="p2">NOTIFICATIONS</h2>
@@ -135,9 +147,11 @@ function WaitingPlayers({ waiting, onApprove, onDecline }) {
       <h2 className="p2">WAITING TO JOIN</h2>
       <div className="box">
         {waiting.map((p) => (
-          <div key={p.id} className="me" style={{ marginBottom: 12 }}>
-            <Avatar player={p} />
-            <div className="hint">{p.name}</div>
+          <div key={p.id} className="waitrow">
+            <div className="who">
+              <Avatar player={p} />
+              <span className="p2">{p.name}</span>
+            </div>
             <div className="obrow">
               <button className="shuf" disabled={busyId === p.id} onClick={() => act(onApprove, p.id)}>LET IN</button>
               <button className="shuf ghost" disabled={busyId === p.id} onClick={() => act(onDecline, p.id)}>DECLINE</button>
