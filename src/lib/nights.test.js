@@ -5,6 +5,7 @@ import {
   canDeleteSet,
   canManageNight,
   combineDateAndTime,
+  formatMovedFrom,
   formatNightWhen,
   isFull,
   isPendingNight,
@@ -173,5 +174,23 @@ describe('canManageNight', () => {
 
   it('is false when nobody is signed in', () => {
     expect(canManageNight(upcoming, null)).toBe(false)
+  })
+})
+
+describe('formatMovedFrom', () => {
+  const iso = (d, h, mi = 0) => new Date(2026, 11, d, h, mi).toISOString()
+
+  it('is null for a game that never moved', () => {
+    expect(formatMovedFrom({ starts_at: iso(28, 19), moved_from_start: null })).toBeNull()
+  })
+
+  it('shows just the old times on the same day', () => {
+    expect(formatMovedFrom({ starts_at: iso(28, 20), moved_from_start: iso(28, 19), moved_from_end: iso(28, 21) })).toBe('19:00-21:00')
+  })
+
+  it('adds the day when the game moved to another day', () => {
+    expect(formatMovedFrom({ starts_at: iso(29, 19), moved_from_start: iso(28, 19), moved_from_end: iso(28, 20, 30) })).toBe(
+      'MON 28 DEC · 19:00-20:30',
+    )
   })
 })

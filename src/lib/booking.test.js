@@ -140,7 +140,7 @@ describe('compressStarts / freeStartsForDay', () => {
   })
 })
 
-import { calendarWeeks, dayCells, defaultStart, freeCourts, freeForSlot, gameWindow, isFullyBooked } from './booking.js'
+import { calendarWeeks, dayCells, defaultStart, freeCourts, freeForSlot, gameWindow, isFullyBooked, slotFreeCourts } from './booking.js'
 
 describe('planning calendar', () => {
   it('shows fixed Monday-to-Sunday weeks from the current week', () => {
@@ -200,5 +200,26 @@ describe('gameWindow', () => {
     expect(gameWindow(at(2026, 11, 28, 17), at(2026, 11, 28, 19))).toBeNull()
     expect(gameWindow(at(2026, 11, 28, 18, 15), at(2026, 11, 28, 20, 15))).toBeNull()
     expect(gameWindow(at(2026, 11, 28, 21), at(2026, 11, 28, 23))).toBeNull()
+  })
+})
+
+describe('slotFreeCourts', () => {
+  const at = (h, mi = 0) => new Date(2026, 11, 28, h, mi) // Mon 28 Dec
+  const availability = { days: [{ date: '2026-12-28', start: '17:30', free: [2, 2, 1, 1, 0, 0, 1, 2, 2, 2] }] }
+
+  it('takes the lowest count over the slot', () => {
+    expect(slotFreeCourts(at(17, 30), at(19, 30), availability)).toBe(1)
+    expect(slotFreeCourts(at(20, 30), at(22, 30), availability)).toBe(1)
+    expect(slotFreeCourts(at(21), at(22, 30), availability)).toBe(2)
+  })
+
+  it('sees a taken slot', () => {
+    expect(slotFreeCourts(at(19), at(21), availability)).toBe(0)
+  })
+
+  it("is null when the snapshot can't tell", () => {
+    expect(slotFreeCourts(new Date(2026, 11, 29, 19), new Date(2026, 11, 29, 21), availability)).toBeNull()
+    expect(slotFreeCourts(at(19), null, availability)).toBeNull()
+    expect(slotFreeCourts(at(19), at(21), null)).toBeNull()
   })
 })

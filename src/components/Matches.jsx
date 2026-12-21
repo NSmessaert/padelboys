@@ -4,11 +4,12 @@ import NightExtras from './NightExtras.jsx'
 import CourtBooking from './CourtBooking.jsx'
 import PlanGame from './PlanGame.jsx'
 import SlotPicker, { GameStrip, pickedSlot } from './SlotPicker.jsx'
-import { bookingForNight, dayCells, hasLiveBooking, isBookedNight, minutesBetween, startOfDay, timeKey } from '../lib/booking.js'
+import { bookingForNight, dayCells, hasLiveBooking, isBookedNight, minutesBetween, slotFreeCourts, startOfDay, timeKey } from '../lib/booking.js'
 import AdminHistory from './AdminHistory.jsx'
 import {
   NIGHT_CAP,
   canManageNight,
+  formatMovedFrom,
   formatNightWhen,
   isFull,
   joinedPlayers,
@@ -162,6 +163,8 @@ function PlannedRow({ night, players, me, booking, availability, onJoin, onLeave
   const canManage = canManageNight(night, me)
   const [editing, setEditing] = useState(false)
   const locked = hasLiveBooking(booking)
+  const movedFrom = formatMovedFrom(night)
+  const slotFree = slotFreeCourts(night.starts_at, night.ends_at, availability)
   const actions = canManage
     ? [
         ...(locked ? [] : [{ label: 'EDIT TIME', onClick: () => setEditing(true) }]),
@@ -175,7 +178,11 @@ function PlannedRow({ night, players, me, booking, availability, onJoin, onLeave
         <span className="d p2">{formatNightWhen(night.starts_at, night.ends_at)}</span>
         <span className="c p2">{joined.length}/{NIGHT_CAP}</span>
       </div>
+      {movedFrom && <div className="movedtag p2">WAS {movedFrom}</div>}
       {!editing && <GameStrip startsAt={night.starts_at} endsAt={night.ends_at} availability={availability} />}
+      {!editing && !locked && slotFree === 0 && (
+        <div className="slotwarn p2">✕ NO COURT FREE AT THIS TIME</div>
+      )}
       <div className="avs">
         {joined.map((p) => (
           <PlayerChip key={p.id} player={p} />

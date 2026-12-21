@@ -218,6 +218,18 @@ export function freeForSlot(counts, startIndex, minutes) {
   return Math.min(...counts.slice(startIndex, startIndex + n))
 }
 
+// Courts free for a game's whole slot, from the agent's snapshot. Null when
+// the snapshot can't tell: the day isn't in it yet, or the game doesn't line
+// up with the court hours.
+export function slotFreeCourts(startsAt, endsAt, availability) {
+  if (!endsAt) return null
+  const w = gameWindow(startsAt, endsAt)
+  if (!w) return null
+  const counts = freeCourts(availability, startOfDay(new Date(startsAt)))
+  if (!counts) return null
+  return Math.min(...counts.slice(w.index, w.index + w.span))
+}
+
 // A day inside the snapshot with no cell free on either court.
 export function isFullyBooked(counts) {
   return counts != null && counts.length > 0 && counts.every((c) => c === 0)

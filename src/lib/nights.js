@@ -36,6 +36,18 @@ export function formatNightWhen(isoOrDate, endIsoOrDate) {
   return `${weekday} ${day} ${month} · ${time}`
 }
 
+// What a moved game used to be, for its "WAS ..." tag: just the times when
+// it stayed on the same day, the day too when it didn't.
+export function formatMovedFrom(night) {
+  if (!night.moved_from_start) return null
+  const was = new Date(night.moved_from_start)
+  const now = new Date(night.starts_at)
+  const end = night.moved_from_end ? new Date(night.moved_from_end) : null
+  const time = end ? `${formatTime(was)}-${formatTime(end)}` : formatTime(was)
+  if (was.toDateString() === now.toDateString()) return time
+  return `${WEEKDAY[was.getDay()]} ${String(was.getDate()).padStart(2, '0')} ${MONTH[was.getMonth()]} · ${time}`
+}
+
 export function joinedPlayers(night, players) {
   return players.filter((p) => night.playerIds.has(p.id))
 }
