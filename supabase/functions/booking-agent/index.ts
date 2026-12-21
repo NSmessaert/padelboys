@@ -13,13 +13,16 @@
 //       agent can undo what it did at Cronos.
 //   { "action": "availability", "options": [ ... ], "days": [ ... ] }
 //       when a court is free, as the agent's booking script computes it:
-//       options = possible match starts, days = free courts per half hour
+//       options = possible match starts, days = free courts per half hour.
+//       Also tells the players of a planned game, once, when no court is
+//       free for its slot any more.
 //
 // Deploy without Supabase's JWT check (the agent has no Supabase login):
 //   npx supabase functions deploy booking-agent --no-verify-jwt
 import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import type { PushPayload } from '../_shared/push.ts'
 import { formatNightWhen } from '../_shared/format.ts'
+import { slotFreeCourts, type SnapshotDay } from '../_shared/slots.ts'
 
 const ALLOWED: Record<string, string[]> = {
   requested: ['queued', 'booked', 'failed'],
@@ -173,7 +176,53 @@ async function saveAvailability(supabase: SupabaseClient, body: Record<string, u
     console.error('saving availability failed', error)
     return json({ error: `database error: ${error.message}` }, 500)
   }
-  return json({ ok: true, saved: clean.length, days: days.length })
+  let taken = 0
+  try {
+    taken = await noticeTakenSlots(supabase, days)
+  } catch (err) {
+    console.error('checking planned games against availability failed', err)
+  }
+  return json({ ok: true, saved: clean.length, days: days.length, newly_taken: taken })
+}
+
+// Planned games whose slot no court can hold any more: push to their players
+// once, and clear the note when a court frees up again. Games with a booking
+// request in flight are left to the agent, which reports BOOKING FAILED itself.
+async function noticeTakenSlots(supabase: SupabaseClient, days: SnapshotDay[]): Promise<number> {
+  const { data: nights, error } = await supabase
+    .from('game_nights')
+    .select('id, starts_at, ends_at, slot_taken_notified')
+    .eq('status', 'upcoming')
+    .eq('court_booked', false)
+    .gt('starts_at', new Date().toISOString())
+  if (error) throw error
+  if (!nights?.length) return 0
+
+  const { data: inFlight } = await supabase
+    .from('court_bookings')
+    .select('night_id')
+    .in('night_id', nights.map((n) => n.id))
+    .in('status', ['requested', 'queued', 'booked', 'cancel_requested'])
+  const busy = new Set((inFlight ?? []).map((r) => r.night_id))
+
+  let newlyTaken = 0
+  for (const night of nights) {
+    if (busy.has(night.id)) continue
+    const free = slotFreeCourts(days, night.starts_at, night.ends_at)
+    if (free === null) continue
+    if (free === 0 && !night.slot_taken_notified) {
+      newlyTaken++
+      await supabase.from('game_nights').update({ slot_taken_notified: true }).eq('id', night.id)
+      await pushToPlayers(supabase, await joinedPlayerIds(supabase, night.id), {
+        title: 'NO COURT FREE ANYMORE',
+        body: `${formatNightWhen(night.starts_at)} · pick another time or drop it`,
+        url: '/',
+      })
+    } else if (free > 0 && night.slot_taken_notified) {
+      await supabase.from('game_nights').update({ slot_taken_notified: false }).eq('id', night.id)
+    }
+  }
+  return newlyTaken
 }
 
 Deno.serve(async (req) => {

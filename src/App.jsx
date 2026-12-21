@@ -40,6 +40,8 @@ function toNight(row) {
     status: row.status,
     at_cronos: row.at_cronos ?? true,
     court_booked: row.court_booked ?? false,
+    moved_from_start: row.moved_from_start ?? null,
+    moved_from_end: row.moved_from_end ?? null,
     created_by: row.created_by ?? null,
     schedule: row.schedule ?? null,
     playerIds: new Set((row.night_players ?? []).map((np) => np.player_id)),
@@ -227,6 +229,8 @@ export default function App() {
                   status: payload.new.status,
                   at_cronos: payload.new.at_cronos ?? true,
                   court_booked: payload.new.court_booked ?? false,
+                  moved_from_start: payload.new.moved_from_start ?? null,
+                  moved_from_end: payload.new.moved_from_end ?? null,
                 }
               : n,
           ),

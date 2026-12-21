@@ -153,6 +153,8 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .game.booked{border-color:var(--sun)}
 .game.planned{padding:10px 10px}
 .game.planned .avs{margin:8px 0}
+.movedtag{display:inline-block;font-size:8px;color:var(--dusk);background:var(--lav);padding:5px 6px;margin:-4px 0 8px}
+.slotwarn{font-size:9px;line-height:1.6;color:var(--cream);background:#7a0a2e;border:2px solid var(--pink);padding:7px 8px;margin:6px 0 2px}
 .game .avs .count{align-self:center;margin-left:auto;font-size:8px;color:var(--dusk);background:var(--sun);padding:5px 6px}
 .courtb{font-size:8px;color:var(--dusk);background:var(--free);padding:5px 6px}
 .btnrow .more{margin-left:auto}

@@ -34,3 +34,43 @@ export function isTodayInBrussels(startsAt: string, now: Date): boolean {
   const dayOf = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(d)
   return dayOf(new Date(startsAt)) === dayOf(now)
 }
+
+function brusselsParts(iso: string) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TIME_ZONE,
+    weekday: 'short',
+    year: 'numeric',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date(iso))
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  const hour = String(Number(get('hour')) % 24).padStart(2, '0')
+  return { weekday: get('weekday'), year: get('year'), month: get('month'), day: get('day'), hour, minute: get('minute') }
+}
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+
+// "SAT 27 DEC", in Brussels.
+export function formatDayInBrussels(iso: string): string {
+  const p = brusselsParts(iso)
+  return `${p.weekday.toUpperCase()} ${p.day} ${MONTHS[Number(p.month) - 1]}`
+}
+
+// "19:00-21:00" (or just "19:00" without an end), in Brussels.
+export function formatRangeInBrussels(startIso: string, endIso: string | null): string {
+  const clock = (iso: string) => {
+    const p = brusselsParts(iso)
+    return `${p.hour}:${p.minute}`
+  }
+  return endIso ? `${clock(startIso)}-${clock(endIso)}` : clock(startIso)
+}
+
+// The Brussels calendar date ("2026-12-27") and minutes since midnight, to
+// line a game up with the agent's per-day courts-free snapshot.
+export function dateAndMinutesInBrussels(iso: string): { date: string; minutes: number } {
+  const p = brusselsParts(iso)
+  return { date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) }
+}
