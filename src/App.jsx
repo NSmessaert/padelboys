@@ -174,7 +174,7 @@ export default function App() {
       })
     supabase
       .from('court_availability')
-      .select('updated_at, options, days')
+      .select('updated_at, days')
       .maybeSingle()
       .then(({ data, error }) => {
         if (error) console.error('failed to load court availability', error)

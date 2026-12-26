@@ -4,7 +4,7 @@ import {
   bookableFrom,
   dayCells,
   freeCourts,
-  freeForSlot,
+  freeStarts,
   gameWindow,
   isBookableYet,
 } from '../lib/booking.js'
@@ -29,7 +29,7 @@ export default function SlotPicker({ day, availability, startIndex, minutes, onS
   const counts = freeCourts(availability, day)
   const span = minutes / 30
   const { index, startsAt, endsAt } = pickedSlot(day, startIndex, minutes)
-  const free = freeForSlot(counts, index, minutes)
+  const free = freeStarts(availability, day, minutes)?.[index]
   const past = startsAt <= now
 
   let summary

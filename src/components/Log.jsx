@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ConfirmButton from './ConfirmButton.jsx'
 import PlayerChip from './PlayerChip.jsx'
 import SetEntry, { useSetEntry } from './SetEntry.jsx'
 import { canDeleteSet, canManageNight, formatNightWhen, joinedPlayers, teamNames } from '../lib/nights.js'
@@ -131,9 +132,7 @@ export default function Log({ nights, allNights, players, me, isAdmin, onLogSet,
               {canManageNight(night, me) && (
                 <div className="loggedset">
                   <span>{night.created_by === me?.id ? 'YOUR GAME' : 'ADMIN'}</span>
-                  <button type="button" className="xdel" onClick={() => onDeleteNight(night.id)}>
-                    DELETE GAME
-                  </button>
+                  <ConfirmButton label="DELETE GAME" confirm="DELETE" onConfirm={() => onDeleteNight(night.id)} />
                 </div>
               )}
             </div>

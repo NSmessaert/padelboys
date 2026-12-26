@@ -7,6 +7,7 @@ import {
   dayCells,
   defaultStart,
   freeCourts,
+  freeStarts,
   isBookableYet,
   isBookedNight,
   isFullyBooked,
@@ -42,7 +43,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
   // A new day (or new snapshot) picks a sensible start; a new length keeps
   // the start when it still fits.
   useEffect(() => {
-    setStart(defaultStart(freeCourts(availability, day), dayCells(day).length, minutes))
+    setStart(defaultStart(freeStarts(availability, day, minutes), dayCells(day).length, minutes))
   }, [dateKey(day), availability?.updated_at])
 
   const { startsAt, endsAt } = pickedSlot(day, start, minutes)
