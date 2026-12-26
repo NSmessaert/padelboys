@@ -1,9 +1,11 @@
 # Padelboys
 
-Retro pixel-art PWA for 6 friends to plan padel nights, shuffle fair team rotations, and log set scores. ELO ranking, rivalries, best duos, streaks.
+Retro pixel-art PWA for a group of friends to plan padel nights, shuffle fair team rotations, and log set scores. ELO ranking, rivalries, best duos, streaks.
 
-- **Spec**: [docs/spec.md](docs/spec.md) — user stories, domain model, all decisions
-- **Design contract**: [docs/design-mock.html](docs/design-mock.html) — open in a browser; every screen, flow, copy and animation is defined there
+The original design documents, from before sign-in and court booking. Where they disagree with the code, the code is right:
+
+- [docs/spec.md](docs/spec.md): user stories, domain model, decisions
+- [docs/design-mock.html](docs/design-mock.html): the first design of every screen (open in a browser)
 
 ## Stack
 
@@ -20,9 +22,7 @@ npm run preview  # serve the production build locally
 
 On-phone check without deploying: `npm run dev -- --host` and open `http://<mac-ip>:5173` on the iPhone (same wifi network). PWA install/push need HTTPS — use a preview deploy URL for that.
 
-## Status
-
-App shell (splash, header/ticker, 5-tab nav, empty views, PWA manifest + icons) is in place. Players sign in with Google; the first login picks a username and creates the player, and the first account is the admin (see [Accounts](#accounts-google-sign-in)). Feature tickets (#4–#9) build the remaining screens on top of it.
+Players sign in with Google; the first login picks a username and creates the player, and the first account is the admin (see [Accounts](#accounts-google-sign-in)).
 
 ## Accounts (Google sign-in)
 

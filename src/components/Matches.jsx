@@ -4,7 +4,8 @@ import NightExtras from './NightExtras.jsx'
 import CourtBooking from './CourtBooking.jsx'
 import PlanGame from './PlanGame.jsx'
 import SlotPicker, { GameStrip, pickedSlot } from './SlotPicker.jsx'
-import { bookingForNight, dayCells, hasLiveBooking, isBookedNight, minutesBetween, slotFreeCourts, startOfDay, timeKey } from '../lib/booking.js'
+import { bookingForNight, dayCells, hasLiveBooking, isBookedNight, minutesBetween, slotFreeCourts } from '../lib/booking.js'
+import { formatDay, startOfDay, timeKey } from '../lib/dates.js'
 import AdminHistory from './AdminHistory.jsx'
 import {
   NIGHT_CAP,
@@ -13,13 +14,9 @@ import {
   formatNightWhen,
   isFull,
   joinedPlayers,
-  playerName,
+  teamNames,
 } from '../lib/nights.js'
 import { downloadNightIcs } from '../lib/calendar.js'
-
-function teamNames(players, ids) {
-  return ids.map((id) => playerName(players, id)).join('+')
-}
 
 function MatchLine({ set, players }) {
   const aWon = set.score_a > set.score_b
@@ -40,7 +37,7 @@ function NightHistory({ night, players, isAdmin, onDeleteNight }) {
   return (
     <div className="night">
       <div className="nh">
-        <span className="d p2">{formatNightWhen(night.starts_at).split(' · ')[0]}</span>
+        <span className="d p2">{formatDay(night.starts_at)}</span>
         <span className="c">{night.sets.length} SETS</span>
       </div>
       {night.sets.map((set) => (

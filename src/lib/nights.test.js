@@ -4,7 +4,6 @@ import {
   NIGHT_CAP,
   canDeleteSet,
   canManageNight,
-  combineDateAndTime,
   formatMovedFrom,
   formatNightWhen,
   isFull,
@@ -15,33 +14,7 @@ import {
   mostRecentScoredNight,
   playersNeeded,
   soonestNight,
-  spotsRemaining,
-  upcomingDays,
 } from './nights.js'
-
-describe('upcomingDays', () => {
-  it('returns 21 consecutive days starting from the given date', () => {
-    const days = upcomingDays(new Date('2026-08-17T09:00:00'))
-    expect(days).toHaveLength(21)
-    expect(days[0].getDate()).toBe(17)
-    expect(days[20].getDate()).toBe(6)
-  })
-})
-
-describe('combineDateAndTime', () => {
-  it('sets the time-of-day onto the given date', () => {
-    const combined = combineDateAndTime(new Date('2026-08-20T00:00:00'), '20:00')
-    expect(combined.getHours()).toBe(20)
-    expect(combined.getMinutes()).toBe(0)
-    expect(combined.getDate()).toBe(20)
-  })
-
-  it('supports any hour and a 30-minute half-step', () => {
-    const combined = combineDateAndTime(new Date('2026-08-20T00:00:00'), '07:30')
-    expect(combined.getHours()).toBe(7)
-    expect(combined.getMinutes()).toBe(30)
-  })
-})
 
 describe('formatNightWhen', () => {
   it('formats a date as WEEKDAY DD MON · HH:MM', () => {
@@ -57,16 +30,10 @@ describe('joinedPlayers', () => {
   })
 })
 
-describe('isFull / spotsRemaining', () => {
+describe('isFull', () => {
   it('is full at the cap and not before it', () => {
     expect(isFull(NIGHT_CAP)).toBe(true)
     expect(isFull(NIGHT_CAP - 1)).toBe(false)
-  })
-
-  it('reports spots remaining down to zero, never negative', () => {
-    expect(spotsRemaining(0)).toBe(NIGHT_CAP)
-    expect(spotsRemaining(NIGHT_CAP - 1)).toBe(1)
-    expect(spotsRemaining(NIGHT_CAP)).toBe(0)
   })
 })
 

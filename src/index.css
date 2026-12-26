@@ -19,7 +19,6 @@ body{background:var(--dusk);color:var(--cream);font-family:'VT323',monospace;
 #splash{position:fixed;inset:0;z-index:100;cursor:pointer;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;
   background:var(--dusk)}
-#splash.off{display:none}
 .s-logo{font-size:26px;color:var(--sun);text-shadow:5px 5px 0 #a1285f;text-align:center}
 .s-logo span{color:var(--cream)}
 .rackets{position:relative;width:200px;height:170px}
@@ -46,7 +45,6 @@ header{position:relative;text-align:center;
 .tk{font-family:'Press Start 2P',monospace;font-size:8px;line-height:1;color:var(--orange);
   padding:9px 0;flex:none;animation:tick 22s linear infinite;
   will-change:transform;transform:translateZ(0);backface-visibility:hidden}
-.tk i{font-style:normal;color:var(--lav)}
 @keyframes tick{to{transform:translateX(-100%)}}
 .starfield{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);
   width:100%;max-width:420px;overflow:hidden;pointer-events:none}
@@ -61,8 +59,7 @@ header{position:relative;text-align:center;
 .stars{position:absolute;left:0;top:0;width:4px;height:4px;pointer-events:none;background:transparent}
 @keyframes twk{0%,100%{opacity:.9}50%{opacity:.25}}
 @keyframes sway{0%{transform:translateY(0)}100%{transform:translateY(26px)}}
-.logo,.tag{position:relative;z-index:1}
-.logo{font-size:13px;color:var(--sun);text-shadow:3px 3px 0 #55206b}
+.logo{position:relative;z-index:1;font-size:13px;color:var(--sun);text-shadow:3px 3px 0 #55206b}
 .logo span{color:var(--cream)}
 
 section{padding:18px 16px 6px}
@@ -110,13 +107,6 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
   -webkit-min-logical-width:0;min-width:0;box-sizing:border-box}
 .pxinput:focus{border-color:var(--orange)}
 .pxinput::-webkit-calendar-picker-indicator{filter:invert(1)}
-.timerow{display:flex;align-items:center;justify-content:center;gap:10px}
-.timerow .pxinput{flex:none;width:112px;text-align:center}
-.timesep{color:var(--lav);flex:none}
-.speciesgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.speciesgrid button{background:var(--ink);border:var(--px) solid var(--court);padding:10px 4px;cursor:pointer;color:var(--cream)}
-.speciesgrid button.on{border-color:var(--orange)}
-.speciesgrid .nm{font-size:8px;margin-top:6px}
 
 /* ---------- next game (home) ---------- */
 .when{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
@@ -144,7 +134,6 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .tnames b{color:var(--orange)}
 .sitout{color:var(--lav);opacity:.8}
 #fair{text-align:center;margin-top:12px;font-size:19px;color:var(--lav);min-height:22px}
-#fair b{color:var(--orange)}
 @media (prefers-reduced-motion:reduce){.reel .strip,.qm{animation:none}}
 
 /* ---------- matches tab ---------- */
@@ -336,24 +325,8 @@ nav a.plus.on .plusbox{background:var(--pink);color:var(--cream)}
   display:flex;flex-direction:column;align-items:center;gap:5px}
 .pedpresets .nm{font-size:7px;color:var(--cream)}
 
-/* ---------- lever toggle ---------- */
-.lever{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
-  border:var(--px) solid var(--court);background:var(--ink);padding:11px 10px;
-  margin-bottom:14px;cursor:pointer}
-.lever.on{border-color:var(--sun)}
-.lever .track{width:56px;height:30px;background:var(--dusk);border:3px solid var(--cream);
-  flex:none;position:relative}
-.lever .knob{position:absolute;top:0;left:0;width:24px;height:24px;background:#5a4630;
-  transition:left .08s steps(2)}
-.lever.on .knob{left:26px;background:var(--sun)}
-.lever .txt{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--lav);line-height:1.7}
-.lever.on .txt{color:var(--sun)}
-.lever .txt small{display:block;font-size:7px;color:var(--lav);margin-top:5px}
-
-
-/* ---------- match logistics: court booked + who brings what ---------- */
+/* ---------- match logistics: who brings what ---------- */
 .extras{margin:12px 0 4px}
-.extras .lever{margin-bottom:10px}
 .bringline{display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.2;margin:4px 0}
 .picon{flex:none;display:block;width:30px;height:30px;image-rendering:pixelated;shape-rendering:crispEdges}
 .bringline .lbl{font-size:7px;color:var(--lav);flex:none;width:7ch}

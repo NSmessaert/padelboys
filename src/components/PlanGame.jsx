@@ -1,20 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import SlotPicker, { addMinutes, pickedSlot } from './SlotPicker.jsx'
+import SlotPicker, { pickedSlot } from './SlotPicker.jsx'
 import {
   bookableFrom,
   bookingForNight,
   calendarWeeks,
-  dateKey,
   dayCells,
   defaultStart,
-  formatDay,
   freeCourts,
   isBookableYet,
+  isBookedNight,
   isFullyBooked,
   snapshotAge,
-  startOfDay,
-  timeKey,
 } from '../lib/booking.js'
+import { addMinutes, dateKey, formatDay, formatTimeRange, startOfDay } from '../lib/dates.js'
 
 const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 
@@ -39,6 +37,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
   const [minutes, setMinutes] = useState(120)
   const [start, setStart] = useState(null)
   const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
 
   // A new day (or new snapshot) picks a sensible start; a new length keeps
   // the start when it still fits.
@@ -54,7 +53,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
   for (const n of nights) {
     const key = dateKey(n.starts_at)
     const entry = nightsByDay.get(key) ?? { planned: false, booked: false }
-    if (bookingForNight(bookings, n.id)?.status === 'booked' || n.court_booked) entry.booked = true
+    if (isBookedNight(n, bookingForNight(bookings, n.id))) entry.booked = true
     else entry.planned = true
     nightsByDay.set(key, entry)
   }
@@ -64,8 +63,14 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
       setMessage('★ THAT TIME HAS ALREADY PASSED')
       return
     }
-    await onPlan(startsAt, endsAt)
-    setMessage(`★ PLANNED ${formatDay(startsAt)} ${timeKey(startsAt)}-${timeKey(endsAt)} — THE BOYS GOT A PUSH!`)
+    setSaving(true)
+    const ok = await onPlan(startsAt, endsAt)
+    setSaving(false)
+    setMessage(
+      ok
+        ? `★ PLANNED ${formatDay(startsAt)} ${formatTimeRange(startsAt, endsAt)} — THE BOYS GOT A PUSH!`
+        : 'FAILED TO PLAN — TRY AGAIN',
+    )
   }
 
   return (
@@ -118,7 +123,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
           onMinutes={setMinutes}
         />
 
-        <button className="shuf" onClick={handlePlan}>PLAN GAME</button>
+        <button className="shuf" onClick={handlePlan} disabled={saving}>PLAN GAME</button>
         <div className="bookmsg">{message}</div>
       </div>
     </section>

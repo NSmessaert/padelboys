@@ -1,4 +1,4 @@
-import { CELL_COUNT, GRID_H, GRID_W, TRANSPARENT, codeToHex, isValidAvatar, nearestCode } from './pixels.js'
+import { CELL_COUNT, GRID_H, GRID_W, TRANSPARENT, isValidAvatar, nearestCode } from './pixels.js'
 
 // Importing avatars from the clipboard, as either:
 //   * an avatar code: the 256-char string the COPY button puts there (rows may
@@ -95,12 +95,12 @@ export async function readAvatarFromClipboard() {
         }
         if (item.types.includes('text/plain')) {
           const text = await (await item.getType('text/plain')).text()
-          return fromText(text)
+          return avatarFromText(text)
         }
       }
       return { error: 'empty' }
     }
-    return fromText(await navigator.clipboard.readText())
+    return avatarFromText(await navigator.clipboard.readText())
   } catch (err) {
     console.warn('clipboard read failed', err)
     return { error: 'denied' }
@@ -116,10 +116,10 @@ export async function readAvatarFromPasteEvent(event) {
     const avatar = await imageBlobToAvatar(file)
     return avatar ? { avatar } : { error: 'image' }
   }
-  return fromText(data.getData('text/plain'))
+  return avatarFromText(data.getData('text/plain'))
 }
 
-function fromText(text) {
+export function avatarFromText(text) {
   const avatar = parseAvatarText(text)
   return avatar ? { avatar } : { error: text?.trim() ? 'text' : 'empty' }
 }
@@ -134,10 +134,4 @@ export async function copyAvatarToClipboard(avatar) {
     console.warn('clipboard write failed', err)
     return false
   }
-}
-
-// For tests: decode a string back to hex cells without the canvas.
-export function avatarHexAt(avatar, x, y) {
-  const code = avatar[y * GRID_W + x]
-  return code === TRANSPARENT ? null : codeToHex(code)
 }

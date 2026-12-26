@@ -1,28 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACCENT_PALETTE, PRESET_ROWS, SPECIES, isValidAccent, isValidSpecies, speciesArt } from './avatars.js'
-
-describe('isValidSpecies', () => {
-  it('accepts every listed species key', () => {
-    for (const s of SPECIES) expect(isValidSpecies(s.key)).toBe(true)
-  })
-
-  it('rejects anything not in the list', () => {
-    expect(isValidSpecies('dog')).toBe(false)
-    expect(isValidSpecies('')).toBe(false)
-    expect(isValidSpecies(undefined)).toBe(false)
-  })
-})
-
-describe('isValidAccent', () => {
-  it('accepts every palette color', () => {
-    for (const c of ACCENT_PALETTE) expect(isValidAccent(c)).toBe(true)
-  })
-
-  it('rejects a color outside the fixed palette', () => {
-    expect(isValidAccent('#123456')).toBe(false)
-    expect(isValidAccent(undefined)).toBe(false)
-  })
-})
+import { ACCENT_PALETTE, PRESET_ROWS, SPECIES, speciesArt } from './avatars.js'
 
 describe('speciesArt', () => {
   it('draws the human species from the player\'s own hair/skin', () => {

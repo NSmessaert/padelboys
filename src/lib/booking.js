@@ -2,35 +2,16 @@
 // booking and about free courts. The booking itself happens elsewhere (see
 // supabase/functions/booking-agent): this module only reads its outcome.
 
-export const LIVE_STATUSES = ['requested', 'queued', 'booked', 'cancel_requested']
+import { addMinutes, dateKey, startOfDay, timeKey } from './dates.js'
+
+const LIVE_STATUSES = ['requested', 'queued', 'booked', 'cancel_requested']
 // A game with this many players requests its court by itself (see
 // auto_book_at_four.sql, which is what actually does it).
 export const AUTO_BOOK_PLAYERS = 4
 // Cronos opens a week for booking on Monday 00:00, two weeks ahead.
-export const WEEKS_AHEAD = 2
+const WEEKS_AHEAD = 2
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const WEEKDAY = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
-const MONTH = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
-
-function pad(n) {
-  return String(n).padStart(2, '0')
-}
-
-export function dateKey(date) {
-  const d = new Date(date)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-export function timeKey(date) {
-  const d = new Date(date)
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
-export function formatDay(date) {
-  const d = new Date(date)
-  return `${WEEKDAY[d.getDay()]} ${pad(d.getDate())} ${MONTH[d.getMonth()]}`
-}
 
 // The booking that describes a night right now: the live one if there is one,
 // otherwise the most recent finished attempt (failed or cancelled), or null.
@@ -98,29 +79,6 @@ export function slotAvailability(options, startsAt, endsAt) {
   return { known: true, free: true, courts: at.courts_free }
 }
 
-// '17:30', '18:00', '18:30', '20:00' -> '17:30-18:30, 20:00'
-export function compressStarts(starts) {
-  const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
-  const runs = []
-  for (const t of [...starts].sort()) {
-    const last = runs[runs.length - 1]
-    if (last && minutes(t) - minutes(last[last.length - 1]) === 30) last.push(t)
-    else runs.push([t])
-  }
-  return runs.map((r) => (r.length === 1 ? r[0] : `${r[0]}-${r[r.length - 1]}`)).join(', ')
-}
-
-// Free start times on a day, grouped by the longest match that fits.
-export function freeStartsForDay(options, day) {
-  const date = dateKey(day)
-  const sameDay = (options ?? []).filter((o) => o.date === date)
-  return {
-    known: sameDay.length > 0,
-    twoHours: compressStarts(sameDay.filter((o) => o.minutes >= 120).map((o) => o.start)),
-    ninety: compressStarts(sameDay.filter((o) => o.minutes === 90).map((o) => o.start)),
-  }
-}
-
 // How old the snapshot is, for "updated 5 min ago".
 export function snapshotAge(updatedAt, now = new Date()) {
   if (!updatedAt) return null
@@ -135,12 +93,12 @@ export function snapshotAge(updatedAt, now = new Date()) {
 
 // Bookable hours at Cronos that the group plays in: working-day evenings, and
 // weekends all day. Each day is split into half-hour cells.
-export const DAY_HOURS = {
+const DAY_HOURS = {
   weekday: { start: '17:30', end: '22:30' },
   weekend: { start: '09:00', end: '22:30' },
 }
 export const LENGTHS = [60, 90, 120]
-export const CALENDAR_WEEKS = WEEKS_AHEAD + 1 + 2 // this week, the bookable ones, and two more
+const CALENDAR_WEEKS = WEEKS_AHEAD + 1 + 2 // this week, the bookable ones, and two more
 export const CELLS_PER_ROW = 10 // five hours per strip row
 
 function atTime(day, hhmm) {
@@ -149,13 +107,7 @@ function atTime(day, hhmm) {
   return d
 }
 
-export function startOfDay(date) {
-  const d = new Date(date)
-  d.setHours(0, 0, 0, 0)
-  return d
-}
-
-export function hoursFor(day) {
+function hoursFor(day) {
   const wd = new Date(day).getDay()
   return wd === 0 || wd === 6 ? DAY_HOURS.weekend : DAY_HOURS.weekday
 }
@@ -164,7 +116,7 @@ export function hoursFor(day) {
 export function dayCells(day) {
   const { start, end } = hoursFor(day)
   const cells = []
-  for (let t = atTime(day, start); t < atTime(day, end); t = new Date(t.getTime() + 30 * 60000)) cells.push(t)
+  for (let t = atTime(day, start); t < atTime(day, end); t = addMinutes(t, 30)) cells.push(t)
   return cells
 }
 

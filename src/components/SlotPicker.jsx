@@ -3,20 +3,14 @@ import {
   LENGTHS,
   bookableFrom,
   dayCells,
-  formatDay,
   freeCourts,
   freeForSlot,
   gameWindow,
   isBookableYet,
-  startOfDay,
-  timeKey,
 } from '../lib/booking.js'
+import { addMinutes, formatDay, startOfDay, timeKey } from '../lib/dates.js'
 
 const LENGTH_LABEL = { 60: '1H', 90: '1.5H', 120: '2H' }
-
-export function addMinutes(date, minutes) {
-  return new Date(date.getTime() + minutes * 60000)
-}
 
 // The slot a picker currently shows, clamped so it always fits the day.
 export function pickedSlot(day, startIndex, minutes) {
