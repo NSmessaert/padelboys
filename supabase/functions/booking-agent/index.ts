@@ -13,8 +13,8 @@
 //       agent can undo what it did at Cronos.
 //   { "action": "availability", "options": [ ... ], "days": [ ... ] }
 //       when a court is free, as the agent's booking script computes it:
-//       options = possible match starts, days = free courts per half hour and
-//       how many courts a 1, 1.5 or 2 hour game fits on from each half hour.
+//       options = possible match starts, days = which courts are free per half
+//       hour.
 //       Also tells the players of a planned game, once, when no court is
 //       free for its slot any more.
 //
@@ -163,6 +163,7 @@ async function saveAvailability(supabase: SupabaseClient, body: Record<string, u
     .filter((o) => /^\d{4}-\d{2}-\d{2}$/.test(o.date) && /^\d{2}:\d{2}$/.test(o.start) && /^\d{2}:\d{2}$/.test(o.end))
   const counts = (v: unknown) =>
     Array.isArray(v) ? v.slice(0, 48).map((n: unknown) => (n === 1 || n === 2 ? n : 0)) : []
+  const courtList = (v: unknown) => (Array.isArray(v) ? [1, 2].filter((c) => v.includes(c)) : [])
   const rawDays = Array.isArray(body.days) ? body.days.slice(0, 60) : []
   const days = rawDays
     .filter((d) => d && typeof d === 'object')
@@ -170,9 +171,7 @@ async function saveAvailability(supabase: SupabaseClient, body: Record<string, u
       date: String(d.date ?? ''),
       start: String(d.start ?? ''),
       free: counts(d.free),
-      ...(d.fits && typeof d.fits === 'object'
-        ? { fits: Object.fromEntries(['60', '90', '120'].map((m) => [m, counts(d.fits[m])])) }
-        : {}),
+      ...(Array.isArray(d.courts) ? { courts: d.courts.slice(0, 48).map(courtList) } : {}),
     }))
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date) && /^\d{2}:\d{2}$/.test(d.start))
   const { error } = await supabase

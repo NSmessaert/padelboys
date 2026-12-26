@@ -187,22 +187,29 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .cal button .mk .star{font-style:normal;font-family:'VT323',monospace;font-size:13px;line-height:9px;color:var(--sun)}
 .cal button.on .mk .star{color:var(--dusk)}
 
-/* ---------- plan a game: free-court strip ---------- */
+/* ---------- plan a game: free-court strip ----------
+   Each cell is a half hour: top half court 1, bottom half court 2. --key is
+   the column with the court numbers. */
+:root{--key:9px}
 .dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 2px}
 .dayhead .p2{font-size:9px;color:var(--cream)}
 .dayhead .age{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--lav)}
-.stripk{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;font-size:14px;color:var(--lav);margin:6px 0 2px}
+.stripk{display:grid;grid-template-columns:var(--key) repeat(10,1fr);gap:3px;font-size:14px;color:var(--lav);margin:6px 0 2px}
 .stripk span{justify-self:center;white-space:nowrap}
-.strip{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.strip{display:grid;grid-template-columns:var(--key) repeat(10,1fr);gap:3px}
+.courtkey{display:flex;flex-direction:column;justify-content:space-around;font-size:14px;line-height:1;color:var(--lav)}
+.courtkey b{font-weight:400}
 .strip .cell{height:30px;padding:0;background:var(--ink);border:2px solid var(--court);cursor:pointer;
-  display:flex;align-items:flex-end;overflow:hidden}
-.strip .cell i{display:block;width:100%;background:var(--free)}
+  display:flex;flex-direction:column;overflow:hidden}
+.strip .cell i{flex:1}
+.strip .cell i.free{background:var(--free)}
 .strip .cell.unknown{border-style:dashed}
 .strip .cell.past{opacity:.3;cursor:default}
 .strip .cell.pick{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun)}
 .gamestrip{margin:2px 0 4px}
 .gamestrip .stripk{font-size:12px;margin:0 0 2px}
 .gamestrip .cell{height:16px;cursor:default}
+.gamestrip .courtkey{font-size:9px}
 .lens{display:flex;gap:8px;margin:12px 0 8px}
 .slotsum{font-size:18px;color:var(--free);margin-bottom:12px}
 .slotsum .when{font-size:14px;color:var(--cream);margin-bottom:6px}

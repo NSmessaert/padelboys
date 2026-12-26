@@ -82,6 +82,7 @@ const DAY_HOURS = {
   weekend: { start: '09:00', end: '22:30' },
 }
 export const LENGTHS = [60, 90, 120]
+export const COURTS = [1, 2]
 const CALENDAR_WEEKS = WEEKS_AHEAD + 1 + 2 // this week, the bookable ones, and two more
 export const CELLS_PER_ROW = 10 // five hours per strip row
 
@@ -118,47 +119,30 @@ export function calendarWeeks(now = new Date(), weeks = CALENDAR_WEEKS) {
   )
 }
 
-// The agent's snapshot of one day, or null when it doesn't cover that day.
-//   free: courts free (0, 1 or 2) per half hour
-//   fits: per game length, on how many courts a game starting at that half
-//         hour fits without changing courts
-function snapshotDay(availability, day) {
+// Which courts are free ([], [1], [2] or [1, 2]) per half-hour cell of a day,
+// from the agent's snapshot. Null when the snapshot doesn't cover that day, or
+// its start isn't one of the day's cells.
+export function freeCourts(availability, day) {
   const entry = (availability?.days ?? []).find((d) => d.date === dateKey(day))
-  return entry && Array.isArray(entry.free) ? entry : null
-}
-
-// The snapshot's values lined up with the day's cells, or null when its start
-// isn't one of them.
-function perCell(entry, day, values) {
+  if (!Array.isArray(entry?.courts)) return null
   const cells = dayCells(day)
   const first = cells.findIndex((c) => timeKey(c) === entry.start)
   if (first < 0) return null
-  return cells.map((_, i) => {
-    const v = values[i - first]
-    return v === 0 || v === 1 || v === 2 ? v : 0
-  })
-}
-
-// Free courts (0, 1 or 2) per half-hour cell of a day, or null when the
-// snapshot doesn't cover that day.
-export function freeCourts(availability, day) {
-  const entry = snapshotDay(availability, day)
-  return entry && perCell(entry, day, entry.free)
+  return cells.map((_, i) => entry.courts[i - first] ?? [])
 }
 
 // On how many courts a game of `minutes` fits, per half-hour cell it could
 // start in, or null when the snapshot doesn't cover that day. A court counts
-// only if it's free the whole time: court 1 for the first hour and court 2 for
-// the second is no use. Snapshots without `fits` (from an older agent) can't
-// see that, so for those it's the lowest count over the game's cells.
+// only if it's free the whole time: Cronos allows one court per person per
+// day, so a game can't be split over both.
 export function freeStarts(availability, day, minutes) {
-  const entry = snapshotDay(availability, day)
-  if (!entry) return null
-  const fits = entry.fits?.[minutes]
-  if (Array.isArray(fits)) return perCell(entry, day, fits)
-  const counts = perCell(entry, day, entry.free)
-  const n = minutes / 30
-  return counts && counts.map((_, i) => (i + n > counts.length ? 0 : Math.min(...counts.slice(i, i + n))))
+  const courts = freeCourts(availability, day)
+  if (!courts) return null
+  const span = minutes / 30
+  return courts.map((_, i) => {
+    const slot = courts.slice(i, i + span)
+    return slot.length < span ? 0 : COURTS.filter((c) => slot.every((free) => free.includes(c))).length
+  })
 }
 
 // Where a game sits in its day's half-hour cells, and which run of `size`
@@ -189,8 +173,8 @@ export function slotFreeCourts(startsAt, endsAt, availability) {
 }
 
 // A day inside the snapshot with no cell free on either court.
-export function isFullyBooked(counts) {
-  return counts != null && counts.length > 0 && counts.every((c) => c === 0)
+export function isFullyBooked(courts) {
+  return courts != null && courts.length > 0 && courts.every((free) => free.length === 0)
 }
 
 // First start with a court free for the whole game (see freeStarts), else the
