@@ -63,22 +63,6 @@ export function minutesBetween(startsAt, endsAt) {
   return minutes > 0 && minutes <= 120 ? minutes : 120
 }
 
-// Is a court free for this slot, according to the agent's latest snapshot?
-//   { known: false }                          no data for that day
-//   { known: true, free: false }              both courts taken (or not bookable then)
-//   { known: true, free: true, courts: [1] }  free on these courts
-// The snapshot lists, per possible start time, the longest match that fits
-// (120 or 90 minutes) and on which courts.
-export function slotAvailability(options, startsAt, endsAt) {
-  const date = dateKey(startsAt)
-  const sameDay = (options ?? []).filter((o) => o.date === date)
-  if (sameDay.length === 0) return { known: false }
-  const wanted = minutesBetween(startsAt, endsAt)
-  const at = sameDay.find((o) => o.start === timeKey(startsAt))
-  if (!at || at.minutes < wanted) return { known: true, free: false }
-  return { known: true, free: true, courts: at.courts_free }
-}
-
 // How old the snapshot is, for "updated 5 min ago".
 export function snapshotAge(updatedAt, now = new Date()) {
   if (!updatedAt) return null
@@ -98,6 +82,7 @@ const DAY_HOURS = {
   weekend: { start: '09:00', end: '22:30' },
 }
 export const LENGTHS = [60, 90, 120]
+export const COURTS = [1, 2]
 const CALENDAR_WEEKS = WEEKS_AHEAD + 1 + 2 // this week, the bookable ones, and two more
 export const CELLS_PER_ROW = 10 // five hours per strip row
 
@@ -134,17 +119,28 @@ export function calendarWeeks(now = new Date(), weeks = CALENDAR_WEEKS) {
   )
 }
 
-// Free courts (0, 1 or 2) per half-hour cell of a day, from the agent's
-// snapshot, or null when the snapshot doesn't cover that day.
+// Which courts are free ([], [1], [2] or [1, 2]) per half-hour cell of a day,
+// from the agent's snapshot. Null when the snapshot doesn't cover that day, or
+// its start isn't one of the day's cells.
 export function freeCourts(availability, day) {
   const entry = (availability?.days ?? []).find((d) => d.date === dateKey(day))
-  if (!entry || !Array.isArray(entry.free)) return null
+  if (!Array.isArray(entry?.courts)) return null
   const cells = dayCells(day)
   const first = cells.findIndex((c) => timeKey(c) === entry.start)
   if (first < 0) return null
-  return cells.map((_, i) => {
-    const v = entry.free[i - first]
-    return v === 0 || v === 1 || v === 2 ? v : 0
+  return cells.map((_, i) => entry.courts[i - first] ?? [])
+}
+
+// On how many courts a game of `minutes` fits, per half-hour cell it could
+// start in, or null when the snapshot doesn't cover that day. A court counts
+// only if it's free the whole time: the agent books one court per game.
+export function freeStarts(availability, day, minutes) {
+  const courts = freeCourts(availability, day)
+  if (!courts) return null
+  const span = minutes / 30
+  return courts.map((_, i) => {
+    const slot = courts.slice(i, i + span)
+    return slot.length < span ? 0 : COURTS.filter((c) => slot.every((free) => free.includes(c))).length
   })
 }
 
@@ -164,14 +160,6 @@ export function gameWindow(startsAt, endsAt, size = CELLS_PER_ROW) {
   return { cells, index, span, from, to: from + show }
 }
 
-// Courts free for the whole of a slot: the lowest count over its cells.
-export function freeForSlot(counts, startIndex, minutes) {
-  if (!counts) return null
-  const n = minutes / 30
-  if (startIndex < 0 || startIndex + n > counts.length) return 0
-  return Math.min(...counts.slice(startIndex, startIndex + n))
-}
-
 // Courts free for a game's whole slot, from the agent's snapshot. Null when
 // the snapshot can't tell: the day isn't in it yet, or the game doesn't line
 // up with the court hours.
@@ -179,24 +167,21 @@ export function slotFreeCourts(startsAt, endsAt, availability) {
   if (!endsAt) return null
   const w = gameWindow(startsAt, endsAt)
   if (!w) return null
-  const counts = freeCourts(availability, startOfDay(new Date(startsAt)))
-  if (!counts) return null
-  return Math.min(...counts.slice(w.index, w.index + w.span))
+  const starts = freeStarts(availability, startOfDay(startsAt), w.span * 30)
+  return starts && starts[w.index]
 }
 
 // A day inside the snapshot with no cell free on either court.
-export function isFullyBooked(counts) {
-  return counts != null && counts.length > 0 && counts.every((c) => c === 0)
+export function isFullyBooked(courts) {
+  return courts != null && courts.length > 0 && courts.every((free) => free.length === 0)
 }
 
-// First start that fits `minutes` with a court free, else the latest start
-// that fits at all (so an unknown or full day still gets a sensible default).
-export function defaultStart(counts, cellCount, minutes) {
-  const n = minutes / 30
-  const last = cellCount - n
-  if (last < 0) return 0
-  if (counts) {
-    for (let i = 0; i <= last; i++) if (freeForSlot(counts, i, minutes) > 0) return i
-  }
+// First start with a court free for the whole game (see freeStarts), else the
+// latest start that fits at all (so an unknown or full day still gets a
+// sensible default).
+export function defaultStart(starts, cellCount, minutes) {
+  const last = Math.max(0, cellCount - minutes / 30)
+  const first = (starts ?? []).findIndex((free) => free > 0)
+  if (first >= 0) return first
   return last
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PlayerChip from './PlayerChip.jsx'
 import NightExtras from './NightExtras.jsx'
+import ConfirmButton from './ConfirmButton.jsx'
 import CourtBooking from './CourtBooking.jsx'
 import PlanGame from './PlanGame.jsx'
 import SlotPicker, { GameStrip, pickedSlot } from './SlotPicker.jsx'
@@ -46,9 +47,7 @@ function NightHistory({ night, players, isAdmin, onDeleteNight }) {
       {isAdmin && (
         <div className="loggedset">
           <span>ADMIN</span>
-          <button type="button" className="xdel" onClick={() => onDeleteNight(night.id)}>
-            DELETE NIGHT
-          </button>
+          <ConfirmButton label="DELETE NIGHT" confirm="DELETE" onConfirm={() => onDeleteNight(night.id)} />
         </div>
       )}
     </div>
@@ -100,39 +99,29 @@ function EditTime({ night, availability, onEditTime, onClose }) {
 // Actions with `confirm` need a second tap ("SURE? ...") before they run.
 function MoreMenu({ actions }) {
   const [open, setOpen] = useState(false)
-  const [armed, setArmed] = useState(null)
   if (actions.length === 0) return null
 
-  function toggle() {
-    setOpen((o) => !o)
-    setArmed(null)
+  function run(action) {
+    setOpen(false)
+    action.onClick()
   }
 
   return (
     <>
       {open && (
         <div className="morerow">
-          {actions.map((a) => (
-            <button
-              key={a.label}
-              type="button"
-              className="xdel"
-              onClick={() => {
-                if (a.confirm && armed !== a.label) {
-                  setArmed(a.label)
-                  return
-                }
-                setOpen(false)
-                setArmed(null)
-                a.onClick()
-              }}
-            >
-              {armed === a.label ? `SURE? ${a.confirm}` : a.label}
-            </button>
-          ))}
+          {actions.map((a) =>
+            a.confirm ? (
+              <ConfirmButton key={a.label} label={a.label} confirm={a.confirm} onConfirm={() => run(a)} />
+            ) : (
+              <button key={a.label} type="button" className="xdel" onClick={() => run(a)}>
+                {a.label}
+              </button>
+            ),
+          )}
         </div>
       )}
-      <button type="button" className={`calbtn more ${open ? 'open' : ''}`} aria-expanded={open} onClick={toggle}>
+      <button type="button" className={`calbtn more ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'X' : '...'}
       </button>
     </>
@@ -178,7 +167,7 @@ function PlannedRow({ night, players, me, booking, availability, onJoin, onLeave
       {movedFrom && <div className="movedtag p2">WAS {movedFrom}</div>}
       {!editing && <GameStrip startsAt={night.starts_at} endsAt={night.ends_at} availability={availability} />}
       {!editing && !locked && slotFree === 0 && (
-        <div className="slotwarn p2">✕ NO COURT FREE AT THIS TIME</div>
+        <div className="slotwarn p2">✕ NO COURT FREE THE WHOLE TIME</div>
       )}
       <div className="avs">
         {joined.map((p) => (

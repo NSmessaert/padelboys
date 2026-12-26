@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AUTO_BOOK_PLAYERS, bookAction, bookableFrom, isBookableYet, slotAvailability } from '../lib/booking.js'
+import { AUTO_BOOK_PLAYERS, bookAction, bookableFrom, isBookableYet, slotFreeCourts } from '../lib/booking.js'
 import { formatDay } from '../lib/dates.js'
 
 // The Cronos court for a game that has none yet (once it's booked, the game
@@ -52,6 +52,8 @@ export default function CourtBooking({ night, booking, me, availability, onBook,
   )
 }
 
+const FREE_NOTE = ['no court free the whole time right now', '1 court free right now', 'both courts free right now']
+
 function describe(booking, night, availability, now) {
   switch (booking?.status) {
     case 'requested':
@@ -73,9 +75,6 @@ function describe(booking, night, availability, now) {
   if (!isBookableYet(night.starts_at, now)) {
     return { label: 'COURT: NOT BOOKED', note: `bookable from ${formatDay(bookableFrom(night.starts_at))}` }
   }
-  const free = slotAvailability(availability?.options, night.starts_at, night.ends_at)
-  if (!free.known) return { label: 'COURT: NOT BOOKED', note: null }
-  return free.free
-    ? { label: 'COURT: NOT BOOKED', note: `free right now on court ${free.courts.join(' + ')}` }
-    : { label: 'COURT: NOT BOOKED', note: 'no court free at this time right now' }
+  const free = slotFreeCourts(night.starts_at, night.ends_at, availability)
+  return { label: 'COURT: NOT BOOKED', note: free == null ? null : FREE_NOTE[free] }
 }

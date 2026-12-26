@@ -7,12 +7,11 @@ import {
   dayCells,
   defaultStart,
   freeCourts,
-  freeForSlot,
+  freeStarts,
   gameWindow,
   isBookableYet,
   isFullyBooked,
   minutesBetween,
-  slotAvailability,
   slotFreeCourts,
 } from './booking.js'
 
@@ -98,34 +97,6 @@ describe('minutesBetween', () => {
   })
 })
 
-describe('slotAvailability', () => {
-  const options = [
-    { date: '2026-12-30', start: '18:00', end: '20:00', minutes: 120, courts_free: [1, 2] },
-    { date: '2026-12-30', start: '20:30', end: '22:00', minutes: 90, courts_free: [2] },
-  ]
-
-  it('finds a free court for the slot', () => {
-    expect(slotAvailability(options, new Date(2026, 11, 30, 18, 0), new Date(2026, 11, 30, 20, 0))).toEqual({
-      known: true,
-      free: true,
-      courts: [1, 2],
-    })
-  })
-
-  it('says taken when only a shorter match fits, or no start is listed', () => {
-    expect(slotAvailability(options, new Date(2026, 11, 30, 20, 30), new Date(2026, 11, 30, 22, 30)).free).toBe(false)
-    expect(slotAvailability(options, new Date(2026, 11, 30, 19, 0), new Date(2026, 11, 30, 21, 0)).free).toBe(false)
-  })
-
-  it('allows a 90-minute night where 90 minutes fit', () => {
-    expect(slotAvailability(options, new Date(2026, 11, 30, 20, 30), new Date(2026, 11, 30, 22, 0)).free).toBe(true)
-  })
-
-  it('knows nothing about days outside the snapshot', () => {
-    expect(slotAvailability(options, new Date(2027, 0, 20, 18, 0), new Date(2027, 0, 20, 20, 0))).toEqual({ known: false })
-  })
-})
-
 describe('planning calendar', () => {
   it('shows fixed Monday-to-Sunday weeks from the current week', () => {
     const weeks = calendarWeeks(new Date(2026, 11, 18, 19, 0)) // Fri 18 Dec
@@ -140,24 +111,40 @@ describe('planning calendar', () => {
     expect(dayCells(new Date(2026, 11, 27))).toHaveLength(27) // Sun 09:00-22:30
   })
 
+  // Mon 28 Dec. Court 1 is free until 18:30 and again from 20:00, court 2 from
+  // 18:00 until 19:30 and again from 20:00 until 22:00.
+  const availability = {
+    days: [{ date: '2026-12-28', start: '17:30', courts: [[1], [1, 2], [2], [2], [], [1, 2], [1, 2], [1, 2], [1, 2], [1]] }],
+  }
+
   it('reads free courts per cell from the snapshot', () => {
-    const availability = { days: [{ date: '2026-12-28', start: '17:30', free: [1, 2, 2, 0, 0, 2, 2, 2, 2, 1] }] }
-    const counts = freeCourts(availability, new Date(2026, 11, 28))
-    expect(counts).toEqual([1, 2, 2, 0, 0, 2, 2, 2, 2, 1])
+    const courts = freeCourts(availability, new Date(2026, 11, 28))
+    expect(courts).toEqual([[1], [1, 2], [2], [2], [], [1, 2], [1, 2], [1, 2], [1, 2], [1]])
     expect(freeCourts(availability, new Date(2026, 11, 29))).toBeNull()
-    expect(freeForSlot(counts, 5, 120)).toBe(2)
-    expect(freeForSlot(counts, 2, 120)).toBe(0)
-    expect(freeForSlot(counts, 8, 120)).toBe(0) // runs past the end of the day
+  })
+
+  it("can't tell from a snapshot without courts per half hour", () => {
+    const old = { days: [{ date: '2026-12-28', start: '17:30', free: [1, 2, 2, 0, 0, 2, 2, 2, 2, 1] }] }
+    expect(freeCourts(old, new Date(2026, 11, 28))).toBeNull()
+  })
+
+  it('counts the courts a game fits on, per start', () => {
+    const day = new Date(2026, 11, 28)
+    expect(freeStarts(availability, day, 60)).toEqual([1, 1, 1, 0, 0, 2, 2, 2, 1, 0])
+    expect(freeStarts(availability, day, 90)).toEqual([0, 1, 0, 0, 0, 2, 2, 1, 0, 0])
+    expect(freeStarts(availability, day, 120)).toEqual([0, 0, 0, 0, 0, 2, 1, 0, 0, 0])
+    expect(freeStarts(availability, new Date(2026, 11, 29), 120)).toBeNull()
   })
 
   it('recognises a fully booked day', () => {
-    expect(isFullyBooked([0, 0, 0])).toBe(true)
-    expect(isFullyBooked([0, 1, 0])).toBe(false)
+    expect(isFullyBooked([[], [], []])).toBe(true)
+    expect(isFullyBooked([[], [2], []])).toBe(false)
     expect(isFullyBooked(null)).toBe(false)
   })
 
   it('defaults to the first start with a court free for the whole length', () => {
-    expect(defaultStart([0, 0, 1, 2, 2, 2, 0, 0, 0, 0], 10, 120)).toBe(2)
+    expect(defaultStart([0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 10, 120)).toBe(2)
+    expect(defaultStart([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 10, 120)).toBe(6)
     expect(defaultStart(null, 10, 120)).toBe(6)
   })
 })
@@ -189,9 +176,11 @@ describe('gameWindow', () => {
 
 describe('slotFreeCourts', () => {
   const at = (h, mi = 0) => new Date(2026, 11, 28, h, mi) // Mon 28 Dec
-  const availability = { days: [{ date: '2026-12-28', start: '17:30', free: [2, 2, 1, 1, 0, 0, 1, 2, 2, 2] }] }
+  const availability = {
+    days: [{ date: '2026-12-28', start: '17:30', courts: [[1, 2], [1, 2], [2], [2], [], [], [1], [1, 2], [1, 2], [1, 2]] }],
+  }
 
-  it('takes the lowest count over the slot', () => {
+  it('counts the courts free over the whole slot', () => {
     expect(slotFreeCourts(at(17, 30), at(19, 30), availability)).toBe(1)
     expect(slotFreeCourts(at(20, 30), at(22, 30), availability)).toBe(1)
     expect(slotFreeCourts(at(21), at(22, 30), availability)).toBe(2)
@@ -199,6 +188,14 @@ describe('slotFreeCourts', () => {
 
   it('sees a taken slot', () => {
     expect(slotFreeCourts(at(19), at(21), availability)).toBe(0)
+  })
+
+  it("doesn't count a slot that takes changing courts", () => {
+    const courts = [[1], [1], [2], [2], [2], [2], [2], [2], [2], [2]]
+    const split = { days: [{ date: '2026-12-28', start: '17:30', courts }] }
+    expect(slotFreeCourts(at(17, 30), at(19, 30), split)).toBe(0)
+    expect(slotFreeCourts(at(17, 30), at(18, 30), split)).toBe(1)
+    expect(slotFreeCourts(at(18, 30), at(20, 30), split)).toBe(1)
   })
 
   it("is null when the snapshot can't tell", () => {

@@ -1,7 +1,7 @@
 // Invoked by pg_cron at 14:00 and 15:00 UTC (see the reminder_at_16_brussels
 // migration). Only the run that lands on 16:00 in Brussels sends anything, so
 // the reminder goes out at 16:00 local time in both summer and winter. Pushes
-// to every joined player of every night later today.
+// to every joined player of every night later today that has a court.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { sendWebPush } from '../_shared/push.ts'
 import { hourInBrussels, isTodayInBrussels } from '../_shared/format.ts'
@@ -23,6 +23,7 @@ Deno.serve(async () => {
     .from('game_nights')
     .select('id, starts_at, night_players(player_id)')
     .eq('status', 'upcoming')
+    .eq('court_booked', true)
   if (nightsError) {
     console.error('failed to load game nights', nightsError)
     return new Response('failed to load game nights', { status: 500 })
