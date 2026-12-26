@@ -1,8 +1,7 @@
 import { bookingForNight, hasLiveBooking } from './booking.js'
 
-// A vote is one question with several possible times. Each time is a normal
-// night; the nights of one vote share a vote_id (see vote_on_a_time.sql).
-export const MIN_VOTE_TIMES = 2
+// A game with several possible times is a vote. Each time is a normal night;
+// the nights of one vote share a vote_id (see vote_on_a_time.sql).
 export const MAX_VOTE_TIMES = 5
 
 // A time has won once it has a court request. Mirrors vote_won_by_other() in
@@ -31,4 +30,14 @@ export function splitVotes(nights, bookings) {
     else votes.push({ id, nights: times.sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)) })
   }
   return { games, votes }
+}
+
+// The time to show off on a game's card: the one closest to being played,
+// then the earliest. Times without a court left only count when there is
+// nothing else. `times`: [{ night, taken }], in order.
+export function leadingTime(times) {
+  const open = times.filter((t) => !t.taken)
+  return (open.length > 0 ? open : times).reduce((best, t) =>
+    t.night.playerIds.size > best.night.playerIds.size ? t : best,
+  )
 }

@@ -8,7 +8,6 @@ import {
   defaultStart,
   freeCourts,
   freeStarts,
-  gameWindow,
   isBookableYet,
   isFullyBooked,
   minutesBetween,
@@ -149,31 +148,6 @@ describe('planning calendar', () => {
   })
 })
 
-describe('gameWindow', () => {
-  const at = (y, mo, d, h, mi = 0) => new Date(y, mo, d, h, mi)
-
-  it('shows the whole weekday evening', () => {
-    const w = gameWindow(at(2026, 11, 28, 19), at(2026, 11, 28, 21)) // Mon
-    expect(w).toMatchObject({ index: 3, span: 4, from: 0, to: 10 })
-  })
-
-  it('centres a weekend game in a five-hour run', () => {
-    const w = gameWindow(at(2026, 11, 27, 14), at(2026, 11, 27, 15, 30)) // Sun
-    expect(w).toMatchObject({ index: 10, span: 3, from: 7, to: 17 })
-  })
-
-  it('clamps to the start and end of the day', () => {
-    expect(gameWindow(at(2026, 11, 27, 9), at(2026, 11, 27, 10))).toMatchObject({ from: 0, to: 10 })
-    expect(gameWindow(at(2026, 11, 27, 21), at(2026, 11, 27, 22, 30))).toMatchObject({ from: 17, to: 27 })
-  })
-
-  it('gives up on games outside the court hours', () => {
-    expect(gameWindow(at(2026, 11, 28, 17), at(2026, 11, 28, 19))).toBeNull()
-    expect(gameWindow(at(2026, 11, 28, 18, 15), at(2026, 11, 28, 20, 15))).toBeNull()
-    expect(gameWindow(at(2026, 11, 28, 21), at(2026, 11, 28, 23))).toBeNull()
-  })
-})
-
 describe('slotFreeCourts', () => {
   const at = (h, mi = 0) => new Date(2026, 11, 28, h, mi) // Mon 28 Dec
   const availability = {
@@ -202,5 +176,7 @@ describe('slotFreeCourts', () => {
     expect(slotFreeCourts(new Date(2026, 11, 29, 19), new Date(2026, 11, 29, 21), availability)).toBeNull()
     expect(slotFreeCourts(at(19), null, availability)).toBeNull()
     expect(slotFreeCourts(at(19), at(21), null)).toBeNull()
+    expect(slotFreeCourts(at(17), at(19), availability)).toBeNull()
+    expect(slotFreeCourts(at(21), at(23), availability)).toBeNull()
   })
 })

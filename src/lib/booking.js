@@ -144,31 +144,18 @@ export function freeStarts(availability, day, minutes) {
   })
 }
 
-// Where a game sits in its day's half-hour cells, and which run of `size`
-// cells to show around it: the game roughly centred, clamped to the day.
-// Weekday evenings are exactly one row, so they always show 17:30-22:30.
-// Null when the game doesn't line up with the day's cells (an old game
-// planned outside the court hours, say).
-export function gameWindow(startsAt, endsAt, size = CELLS_PER_ROW) {
-  const start = new Date(startsAt)
-  const cells = dayCells(startOfDay(start))
-  const index = cells.findIndex((c) => c.getTime() === start.getTime())
-  const span = Math.round((new Date(endsAt) - start) / (30 * 60000))
-  if (index < 0 || span < 1 || index + span > cells.length) return null
-  const show = Math.min(size, cells.length)
-  const from = Math.max(0, Math.min(index - Math.floor((show - span) / 2), cells.length - show))
-  return { cells, index, span, from, to: from + show }
-}
-
 // Courts free for a game's whole slot, from the agent's snapshot. Null when
 // the snapshot can't tell: the day isn't in it yet, or the game doesn't line
 // up with the court hours.
 export function slotFreeCourts(startsAt, endsAt, availability) {
   if (!endsAt) return null
-  const w = gameWindow(startsAt, endsAt)
-  if (!w) return null
-  const starts = freeStarts(availability, startOfDay(startsAt), w.span * 30)
-  return starts && starts[w.index]
+  const start = new Date(startsAt)
+  const day = startOfDay(start)
+  const cells = dayCells(day)
+  const index = cells.findIndex((c) => c.getTime() === start.getTime())
+  const minutes = (new Date(endsAt) - start) / 60000
+  if (index < 0 || minutes < 30 || index + minutes / 30 > cells.length) return null
+  return freeStarts(availability, day, minutes)?.[index] ?? null
 }
 
 // A day inside the snapshot with no cell free on either court.
