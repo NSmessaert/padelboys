@@ -58,6 +58,12 @@ export function isPendingNight(night, now = new Date()) {
   return night.status !== 'finished' && new Date(night.starts_at) < now
 }
 
+// A pending night that was really played: one that never got its players has
+// nothing to score, so it just drops off the log tab.
+export function isNightToScore(night, now = new Date()) {
+  return isPendingNight(night, now) && (isReady(night.playerIds.size) || night.sets.length > 0)
+}
+
 export function isUpcomingNight(night, now = new Date()) {
   return night.status !== 'finished' && new Date(night.starts_at) >= now
 }

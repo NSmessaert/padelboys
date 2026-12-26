@@ -1,19 +1,14 @@
-// Invoked by pg_cron at 14:00 and 15:00 UTC (see the reminder_at_16_brussels
-// migration). Only the run that lands on 16:00 in Brussels sends anything, so
-// the reminder goes out at 16:00 local time in both summer and winter. Pushes
-// to every joined player of every night later today that has a court.
+// Invoked by pg_cron at the UTC hours that can be 16:00 or 20:00 in Brussels
+// (see the reminder_evening_before migration). dueReminder() checks the
+// Brussels clock, so in both summer and winter only the right runs send
+// anything. Pushes to every joined player of every due night that has a court.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { sendWebPush } from '../_shared/push.ts'
-import { hourInBrussels, isTodayInBrussels } from '../_shared/format.ts'
-
-const REMINDER_HOUR = 16
+import { formatNightWhen } from '../_shared/format.ts'
+import { dueReminder } from '../_shared/reminders.ts'
 
 Deno.serve(async () => {
   const now = new Date()
-  if (hourInBrussels(now) !== REMINDER_HOUR) {
-    return new Response(`not ${REMINDER_HOUR}:00 in Brussels, skipping`, { status: 200 })
-  }
-
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
@@ -29,12 +24,10 @@ Deno.serve(async () => {
     return new Response('failed to load game nights', { status: 500 })
   }
 
-  // Today's nights that haven't started yet: a morning game is already over
-  // by the time this runs.
-  const todays = (nights ?? []).filter((n) => isTodayInBrussels(n.starts_at, now) && new Date(n.starts_at) > now)
-
   const expiredIds: string[] = []
-  for (const night of todays) {
+  for (const night of nights ?? []) {
+    const due = dueReminder(night.starts_at, now)
+    if (!due) continue
     const playerIds = (night.night_players ?? []).map((np) => np.player_id)
     if (playerIds.length === 0) continue
 
@@ -47,7 +40,11 @@ Deno.serve(async () => {
       continue
     }
 
-    const payload = { title: 'GAME NIGHT TODAY', body: "tonight's the night — see you there", url: '/' }
+    const payload = {
+      title: due === 'today' ? 'GAME NIGHT TODAY' : 'GAME TOMORROW',
+      body: `${formatNightWhen(night.starts_at)} · see you there`,
+      url: '/',
+    }
     await Promise.all(
       (subs ?? []).map(async (sub) => {
         const result = await sendWebPush(sub, payload)

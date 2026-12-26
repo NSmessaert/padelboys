@@ -23,18 +23,6 @@ export function formatNightWhen(startsAt: string): string {
   return `${weekday} ${day} ${month} · ${hour}:${minute}`
 }
 
-// The hour (0-23) on the clock in Brussels, so a UTC schedule can act at a
-// fixed local time across daylight saving changes.
-export function hourInBrussels(now: Date): number {
-  const hour = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', hour12: false }).format(now)
-  return Number(hour) % 24
-}
-
-export function isTodayInBrussels(startsAt: string, now: Date): boolean {
-  const dayOf = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(d)
-  return dayOf(new Date(startsAt)) === dayOf(now)
-}
-
 function brusselsParts(iso: string) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: TIME_ZONE,

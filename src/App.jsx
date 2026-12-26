@@ -15,7 +15,7 @@ import { supabase } from './lib/supabaseClient.js'
 import { bookingForNight, isBookedNight } from './lib/booking.js'
 import { hasSeenOnboarding, markOnboardingSeen } from './lib/identity.js'
 import { unsubscribeFromPush } from './lib/push.js'
-import { isAdmin, isPendingNight, isUpcomingNight, soonestNight } from './lib/nights.js'
+import { isAdmin, isNightToScore, isUpcomingNight, soonestNight } from './lib/nights.js'
 import {
   NOTHING_BROUGHT,
   addJoin,
@@ -243,7 +243,7 @@ export default function App() {
   const roster = players.filter((p) => p.approved)
   const waiting = admin ? players.filter((p) => !p.approved) : []
   const upcomingNights = nights.filter((n) => isUpcomingNight(n))
-  const pendingNights = nights.filter((n) => isPendingNight(n))
+  const nightsToScore = nights.filter((n) => isNightToScore(n))
   const sortedNights = [...upcomingNights].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))
   // The home card is the next game that's actually on: one with a booked court.
   const bookedUpcoming = upcomingNights.filter((n) => isBookedNight(n, bookingForNight(bookings, n.id)))
@@ -579,7 +579,7 @@ export default function App() {
     ),
     log: (
       <Log
-        nights={pendingNights}
+        nights={nightsToScore}
         allNights={nights}
         players={roster}
         me={me}
