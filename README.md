@@ -1,6 +1,6 @@
 # Padelboys
 
-Retro pixel-art PWA for a group of friends to plan padel nights, shuffle fair team rotations, and log set scores. ELO ranking, rivalries, best duos, streaks.
+Retro pixel-art PWA for a group of friends to plan padel nights and log set scores. ELO ranking, rivalries, best duos, streaks.
 
 The original design documents, from before sign-in and court booking. Where they disagree with the code, the code is right:
 

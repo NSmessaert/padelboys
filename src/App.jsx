@@ -31,7 +31,6 @@ import {
   toSet,
 } from './lib/nightState.js'
 import { checkForUpdate, watchForUpdates } from './lib/swUpdate.js'
-import { computeRatings, generateSchedule } from './lib/schedule.js'
 import { buildTickerItems, computeRankings } from './lib/stats.js'
 
 const bySortOrder = (a, b) => a.sort_order - b.sort_order
@@ -56,7 +55,6 @@ export default function App() {
   const [session, setSession] = useState(undefined)
   const userId = session?.user?.id ?? null
   const [pwaHintSeen, setPwaHintSeen] = useState(() => hasSeenOnboarding())
-  const [shuffleToken, setShuffleToken] = useState(null)
   const [updateAvailable, setUpdateAvailable] = useState(false)
   // The roster and the nights load in parallel. Rankings and stats are derived
   // from both, so nothing data-driven renders until both have answered —
@@ -255,7 +253,6 @@ export default function App() {
     .filter((n) => n.status === 'finished')
     .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))
   const finishedSets = finishedNightsChronological.flatMap((n) => n.sets)
-  const ratings = computeRatings(finishedSets)
   const rankings = computeRankings(finishedSets, roster.map((p) => p.id))
   const history = [...finishedNightsChronological].reverse()
   const tickerItems = buildTickerItems(rankings, roster, nextNight)
@@ -282,14 +279,6 @@ export default function App() {
       return
     }
     setNights((prev) => removeJoin(prev, nightId, playerId))
-  }
-
-  async function handleShuffle(night) {
-    const schedule = generateSchedule([...night.playerIds])
-    setNights((prev) => patchNight(prev, night.id, { schedule }))
-    setShuffleToken((prev) => ({ nightId: night.id, token: (prev?.token ?? 0) + 1 }))
-    const { error } = await supabase.from('game_nights').update({ schedule }).eq('id', night.id)
-    if (error) console.error('failed to shuffle night', error)
   }
 
   // Planning a game also joins the planner. Returns whether it was planned.
@@ -390,7 +379,7 @@ export default function App() {
   }
 
   // Admin-only backfill: creates a finished night directly, skipping the
-  // normal plan → join → schedule flow entirely.
+  // normal plan → join flow entirely.
   async function handleAddHistory(startsAt, sets) {
     const { data: night, error } = await supabase
       .from('game_nights')
@@ -561,9 +550,6 @@ export default function App() {
             night={nextNight}
             court={nextCourt}
             players={roster}
-            ratings={ratings}
-            onShuffle={handleShuffle}
-            shuffleToken={shuffleToken?.nightId === nextNight.id ? shuffleToken.token : null}
           />
         ) : (
           <EmptyView title="NO COURT BOOKED YET" note="plan a game in the matches tab" />

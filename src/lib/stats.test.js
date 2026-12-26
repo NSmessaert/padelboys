@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ELO } from './schedule.js'
+import { DEFAULT_ELO } from './ratings.js'
 import { bestDuos, buildTickerItems, computeRankings, headToHead } from './stats.js'
 
 const set = (team_a, team_b, score_a, score_b) => ({ team_a, team_b, score_a, score_b })

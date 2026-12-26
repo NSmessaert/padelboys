@@ -14,12 +14,11 @@ function Wizard({ night, players, allNights, isAdmin, onLogSet, onDeleteSet, onF
   const roster = joinedPlayers(night, players)
   const entry = useSetEntry()
   const [message, setMessage] = useState('')
-  const scheduled = night.schedule?.[night.sets.length]
   const deletable = isAdmin || canDeleteSet(night.id, allNights)
 
   useEffect(() => {
-    entry.reset(scheduled?.a, scheduled?.b)
-    // re-prefill whenever a set is saved/deleted (night.sets.length changes)
+    entry.reset()
+    // start empty again whenever a set is saved/deleted (night.sets.length changes)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [night.id, night.sets.length])
 
@@ -70,11 +69,7 @@ function Wizard({ night, players, allNights, isAdmin, onLogSet, onDeleteSet, onF
             </div>
           ))}
         </div>
-        <SetEntry entry={entry} players={roster}>
-          <div className="note">
-            {scheduled ? '★ prefilled from the schedule — tap avatars to change' : '▲ extra set — pick the teams yourself'}
-          </div>
-        </SetEntry>
+        <SetEntry entry={entry} players={roster} />
         <button className="shuf" onClick={handleSave}>SAVE SET</button>
         <div className="wizrow">
           <button className="shuf ghost" onClick={handleFinish}>FINISH NIGHT</button>

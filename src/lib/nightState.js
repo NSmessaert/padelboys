@@ -28,7 +28,6 @@ export function nightFields(row) {
     moved_from_start: row.moved_from_start ?? null,
     moved_from_end: row.moved_from_end ?? null,
     created_by: row.created_by ?? null,
-    schedule: row.schedule ?? null,
   }
 }
 
@@ -59,13 +58,11 @@ export function addNight(nights, night) {
   return nights.some((n) => n.id === night.id) ? nights : [...nights, night]
 }
 
-// Joining or leaving clears the schedule, as the database does: it would
-// otherwise name the wrong players.
 export function addJoin(nights, nightId, playerId) {
   return updateNight(nights, nightId, (n) => {
     const bringing = new Map(n.bringing)
     if (!bringing.has(playerId)) bringing.set(playerId, NOTHING_BROUGHT)
-    return { ...n, playerIds: new Set(n.playerIds).add(playerId), bringing, schedule: null }
+    return { ...n, playerIds: new Set(n.playerIds).add(playerId), bringing }
   })
 }
 
@@ -75,7 +72,7 @@ export function removeJoin(nights, nightId, playerId) {
     playerIds.delete(playerId)
     const bringing = new Map(n.bringing)
     bringing.delete(playerId)
-    return { ...n, playerIds, bringing, schedule: null }
+    return { ...n, playerIds, bringing }
   })
 }
 

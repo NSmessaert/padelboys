@@ -1,8 +1,7 @@
 import { formatDay, formatTimeRange } from './dates.js'
 
 // A night is one court: exactly four players, and the database caps joins at
-// four too (see night_cap_four_planner_controls.sql). schedule.js can still
-// rotate five or six through a bench, but no night reaches that any more.
+// four too (see night_cap_four_planner_controls.sql).
 export const MIN_NIGHT_PLAYERS = 4
 export const NIGHT_CAP = 4
 
