@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitVotes } from './votes.js'
+import { leadingTime, splitVotes } from './votes.js'
 
 const night = (id, vote_id = null, extra = {}) => ({
   id,
@@ -34,5 +34,20 @@ describe('splitVotes', () => {
   it('keeps a finished winner without the others', () => {
     const played = [night('n12', 'v', { status: 'finished' }), night('n13', 'v')]
     expect(ids(splitVotes(played, []))).toEqual({ games: ['n12'], votes: [] })
+  })
+})
+
+describe('leadingTime', () => {
+  const time = (id, players, taken = false) => ({ night: { id, playerIds: new Set(players) }, taken })
+  const lead = (...times) => leadingTime(times).night.id
+
+  it('is the time with the most players, the earliest on a tie', () => {
+    expect(lead(time('a', 'x'), time('b', 'xyz'), time('c', 'xyz'))).toBe('b')
+    expect(lead(time('a', 'x'), time('b', 'x'))).toBe('a')
+  })
+
+  it('skips times without a court left, unless there are no others', () => {
+    expect(lead(time('a', 'xyz', true), time('b', 'x'))).toBe('b')
+    expect(lead(time('a', 'x', true), time('b', 'xy', true))).toBe('b')
   })
 })

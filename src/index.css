@@ -130,14 +130,15 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .game.planned{padding:10px 10px}
 .game.planned .avs{margin:8px 0}
 .justplanned{font-size:18px;color:var(--orange);margin-bottom:8px}
-.movedtag{display:inline-block;font-size:8px;color:var(--dusk);background:var(--lav);padding:5px 6px;margin:-4px 0 8px}
-.slotwarn{font-size:9px;line-height:1.6;color:var(--cream);background:#7a0a2e;border:2px solid var(--pink);padding:7px 8px;margin:6px 0 2px}
+.movedtag{display:inline-block;font-size:8px;color:var(--dusk);background:var(--lav);padding:5px 6px;margin:0 0 8px}
 .game .avs .count{align-self:center;margin-left:auto;font-size:8px;color:var(--dusk);background:var(--sun);padding:5px 6px}
 .courtb{font-size:8px;color:var(--dusk);background:var(--free);padding:5px 6px}
 .btnrow .more{margin-left:auto}
 .morerow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;margin-left:auto}
 .btnrow .more.open{margin-left:0}
-.courtline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 10px;font-size:18px}
+.courtline{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:17px;color:var(--free)}
+.courtline .note{display:block;margin-top:2px}
+.courtline .bad{color:var(--pink)}
 .editslot{margin-top:8px}
 .editslot .btnrow{margin-top:4px}
 .pchip{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
@@ -152,21 +153,33 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .calbtn:active{border-color:var(--orange)}
 .bookmsg{margin-top:10px;font-size:18px;color:var(--orange);min-height:20px}
 
-/* ---------- vote on a time ---------- */
+/* ---------- a planned game and its possible times ---------- */
 .shuf.addtime{margin-bottom:14px;font-size:9px}
 .shuf.ghost:disabled{background:var(--ink);opacity:.6}
 .picked{margin-bottom:16px}
 .picked .p2{font-size:8px;color:var(--cream)}
-.votetime{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;
-  border-top:var(--px) dashed var(--court);padding:10px 0}
-.votetime .t{font-size:8px;color:var(--cream)}
-.votetime .sub{font-size:16px;color:var(--free)}
-.votetime .sub.bad{color:var(--pink)}
-.votetime .who{display:flex;gap:4px;align-items:center;min-height:32px;margin-top:4px}
-.votetime .n{font-size:8px;color:var(--lav);margin-left:6px}
-.votetime .n.hot{color:var(--sun)}
-.votetime .acts{display:flex;flex-direction:column;gap:8px}
-.joinbtn.yes{background:var(--free)}
+.hint{font-size:17px;color:var(--lav);margin:-6px 0 0}
+.dayrow{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center;margin:10px 0}
+.dayrow > .p2{white-space:pre-line;font-size:8px;line-height:1.7;color:var(--cream)}
+.times{display:flex;flex-wrap:wrap;gap:8px}
+.timebtn{font-family:'Press Start 2P',monospace;font-size:8px;padding:10px 7px 9px;min-width:110px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  color:var(--cream);background:var(--ink);border:var(--px) solid var(--court)}
+.timebtn.yes{color:var(--ink);background:var(--free);border-color:var(--cream)}
+.timebtn:disabled{cursor:default}
+.timebtn.taken{opacity:.35}
+.pips{display:flex;gap:4px}
+.pips i{width:9px;height:9px;box-shadow:inset 0 0 0 2px var(--lav)}
+.pips i.on{background:var(--sun);box-shadow:none}
+.timebtn.yes .pips i{box-shadow:inset 0 0 0 2px var(--ink)}
+.timebtn.yes .pips i.on{background:var(--ink)}
+.lead{border-top:var(--px) dashed var(--court);margin-top:12px;padding-top:8px;font-size:18px}
+.lead b{color:var(--sun);font-weight:400}
+.whowhen{margin-bottom:12px}
+.whowhen .p2{display:block;font-size:8px;line-height:1.8;color:var(--cream)}
+.whowhen .calbtn{margin-top:10px}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.foot .morerow{order:1;width:100%}
 
 /* ---------- calendar picker ---------- */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px}
@@ -210,11 +223,6 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .strip .cell.unknown{border-style:dashed}
 .strip .cell.past{opacity:.3;cursor:default}
 .strip .cell.pick{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun)}
-.gamestrip{margin:2px 0 4px}
-.gamestrip .stripk{font-size:12px;margin:0 0 2px}
-.gamestrip .cell{height:16px;cursor:default}
-.gamestrip .cell.pick{box-shadow:none}
-.gamestrip .courtkey{font-size:9px}
 .lens{display:flex;gap:8px;margin:12px 0 8px}
 .slotsum{font-size:18px;color:var(--free);margin-bottom:12px}
 .slotsum .when{font-size:14px;color:var(--cream);margin-bottom:6px}

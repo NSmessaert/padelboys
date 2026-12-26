@@ -1,50 +1,31 @@
-import { useState } from 'react'
-import { AUTO_BOOK_PLAYERS, bookAction, bookableFrom, isBookableYet, slotFreeCourts } from '../lib/booking.js'
+import { AUTO_BOOK_PLAYERS, bookAction, bookableFrom, isBookableYet } from '../lib/booking.js'
 import { formatDay } from '../lib/dates.js'
 
-// The Cronos court for a game that has none yet (once it's booked, the game
-// gets a BookedCard instead): the booking status for everyone, and the
-// BOOK / CANCEL controls for players with booking rights. A full game requests
-// its court by itself; BOOK NOW does it before that. Booking itself is
-// done by the admin's booking agent; this only records the request and shows
-// what the agent reported back.
-export default function CourtBooking({ night, booking, me, availability, onBook, onCancelBooking }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  const canBook = me?.can_book === true
+// The Cronos court for a time that has none yet (once it's booked, the game
+// gets a BookedCard instead): the booking status for everyone, and BOOK /
+// CANCEL for players with booking rights once there is something to do. A full
+// time requests its court by itself; booking it earlier is in the ... menu.
+// Booking itself is done by the admin's booking agent; this only shows what
+// the agent reported back.
+export default function CourtBooking({ night, booking, taken, canBook, busy, error, onBook, onCancel }) {
   const action = bookAction(night, booking)
-  const now = new Date()
-
-  async function run(fn) {
-    setBusy(true)
-    setError('')
-    const result = await fn()
-    if (result !== true) setError(result || 'SOMETHING WENT WRONG')
-    setBusy(false)
-  }
-
-  const status = describe(booking, night, availability, now)
+  const failed = booking?.status === 'failed'
+  const status = describe(night, booking, taken)
 
   return (
     <div className="courtline">
       <span>
         {status.label}
-        {status.note && <span className="note" style={{ display: 'block', marginTop: 2 }}>{status.note}</span>}
-        {error && <span className="note" style={{ display: 'block', color: 'var(--pink)' }}>★ {error}</span>}
+        {status.note && <span className="note">{status.note}</span>}
+        {error && <span className="note bad">★ {error}</span>}
       </span>
-      {canBook && (action === 'book' || action === 'early') && (
-        <button
-          type="button"
-          className={action === 'book' ? 'joinbtn' : 'calbtn'}
-          disabled={busy}
-          onClick={() => run(() => onBook(night.id))}
-        >
-          {booking?.status === 'failed' ? 'TRY AGAIN' : action === 'book' ? 'BOOK' : 'BOOK NOW'}
+      {canBook && !taken && (action === 'book' || (action === 'early' && failed)) && (
+        <button type="button" className="joinbtn" disabled={busy} onClick={onBook}>
+          {failed ? 'TRY AGAIN' : 'BOOK'}
         </button>
       )}
       {canBook && action === 'live' && (
-        <button type="button" className="xdel" disabled={busy} onClick={() => run(() => onCancelBooking(booking.id))}>
+        <button type="button" className="xdel" disabled={busy} onClick={onCancel}>
           CANCEL
         </button>
       )}
@@ -52,9 +33,7 @@ export default function CourtBooking({ night, booking, me, availability, onBook,
   )
 }
 
-const FREE_NOTE = ['no court free the whole time right now', '1 court free right now', 'both courts free right now']
-
-function describe(booking, night, availability, now) {
+function describe(night, booking, taken) {
   switch (booking?.status) {
     case 'requested':
       return { label: 'COURT: BOOKING…', note: 'the booking agent picks this up shortly' }
@@ -68,13 +47,8 @@ function describe(booking, night, availability, now) {
     default:
       break
   }
-
-  if (night.playerIds.size < AUTO_BOOK_PLAYERS) {
-    return { label: 'COURT: NOT BOOKED', note: `books itself at ${AUTO_BOOK_PLAYERS} players` }
-  }
-  if (!isBookableYet(night.starts_at, now)) {
-    return { label: 'COURT: NOT BOOKED', note: `bookable from ${formatDay(bookableFrom(night.starts_at))}` }
-  }
-  const free = slotFreeCourts(night.starts_at, night.ends_at, availability)
-  return { label: 'COURT: NOT BOOKED', note: free == null ? null : FREE_NOTE[free] }
+  if (taken) return { label: 'no court left right now' }
+  if (!isBookableYet(night.starts_at)) return { label: `bookable from ${formatDay(bookableFrom(night.starts_at))}` }
+  if (night.playerIds.size < AUTO_BOOK_PLAYERS) return { label: `court gets booked at ${AUTO_BOOK_PLAYERS} players` }
+  return { label: 'court not booked' }
 }

@@ -46,8 +46,7 @@ function upsertPlayer(players, row) {
 export default function App() {
   const [started, setStarted] = useState(false)
   const [view, setView] = useState('home')
-  // The game (or vote) you just planned, for as long as you stay on the
-  // matches tab.
+  // The game you just planned, for as long as you stay on the matches tab.
   const [justPlannedId, setJustPlannedId] = useState(null)
   const [players, setPlayers] = useState([])
   const [nights, setNights] = useState([])
@@ -255,7 +254,14 @@ export default function App() {
   const nightsToScore = [...games, ...votes.flatMap((v) => v.nights)].filter((n) => isNightToScore(n))
   const sortedNights = [...upcomingNights].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))
   // The home card is the next game that's actually on: one with a booked court.
-  const bookedUpcoming = upcomingNights.filter((n) => isBookedNight(n, bookingForNight(bookings, n.id)))
+  const isBooked = (n) => isBookedNight(n, bookingForNight(bookings, n.id))
+  const bookedUpcoming = sortedNights.filter(isBooked)
+  // Every game without a court yet, with its possible times: one, or several
+  // for an open vote.
+  const plannedGames = [
+    ...sortedNights.filter((n) => !isBooked(n)).map((n) => ({ id: n.id, nights: [n] })),
+    ...openVotes,
+  ].sort((a, b) => new Date(a.nights[0].starts_at) - new Date(b.nights[0].starts_at))
   const nextNight = soonestNight(bookedUpcoming)
   const nextCourt = nextNight ? (bookingForNight(bookings, nextNight.id)?.court ?? null) : null
   const finishedNightsChronological = [...nights]
@@ -290,21 +296,27 @@ export default function App() {
     setNights((prev) => removeJoin(prev, nightId, playerId))
   }
 
-  // Planning a game also joins the planner and takes them to the new game.
-  // Returns whether it was planned.
-  async function handlePlan(startsAt, endsAt) {
+  // Plans a game with one or more possible times ([{ startsAt, endsAt }]). The
+  // planner can make all of them, and is taken to the new game. Returns whether
+  // it was planned.
+  async function handlePlan(times) {
+    const id = times.length > 1 ? await proposeTimes(times) : await planNight(times[0])
+    if (!id) return false
+    setJustPlannedId(id)
+    setView('matches')
+    return true
+  }
+
+  // One time: a night of its own. Returns its id, or null when it failed.
+  async function planNight({ startsAt, endsAt }) {
     const { data, error } = await supabase
       .from('game_nights')
-      .insert({
-        starts_at: startsAt.toISOString(),
-        ends_at: endsAt?.toISOString() ?? null,
-        created_by: playerId,
-      })
+      .insert({ starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString(), created_by: playerId })
       .select()
       .single()
     if (error) {
       console.error('failed to plan game night', error)
-      return false
+      return null
     }
     setNights((prev) => addNight(prev, toNight(data)))
     if (playerId) {
@@ -314,25 +326,21 @@ export default function App() {
         .insert({ night_id: data.id, player_id: playerId })
       if (joinError) console.error('failed to join own game night', joinError)
     }
-    setJustPlannedId(data.id)
-    setView('matches')
-    return true
+    return data.id
   }
 
-  // Asks the group which of several times they can make. Like handlePlan, but
-  // the database creates and joins all the times in one go.
-  async function handlePropose(times) {
+  // Several times: the database creates and joins them in one go. Returns the
+  // vote's id, or null when it failed.
+  async function proposeTimes(times) {
     const { data, error } = await supabase.rpc('propose_times', {
       p_times: times.map((t) => ({ starts_at: t.startsAt.toISOString(), ends_at: t.endsAt.toISOString() })),
     })
     if (error) {
       console.error('failed to propose times', error)
-      return false
+      return null
     }
     setNights((prev) => data.reduce((acc, row) => addJoin(addNight(acc, toNight(row)), row.id, playerId), prev))
-    setJustPlannedId(data[0].vote_id)
-    setView('matches')
-    return true
+    return data[0].vote_id
   }
 
   async function handleLogSet(nightId, setIndex, teamA, teamB, scoreA, scoreB) {
@@ -606,8 +614,8 @@ export default function App() {
           onDeleteNight={handleDeleteNight}
         />
         <Matches
-          nights={sortedNights}
-          votes={openVotes}
+          booked={bookedUpcoming}
+          planned={plannedGames}
           history={history}
           players={roster}
           me={me}
@@ -632,7 +640,6 @@ export default function App() {
         bookings={bookings}
         availability={availability}
         onPlan={handlePlan}
-        onPropose={handlePropose}
       />
     ),
     stats:

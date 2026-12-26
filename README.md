@@ -40,9 +40,9 @@ Every player is a Supabase Auth user. The roster is whoever has signed up, and t
 
 On iPhone, sign in from the installed home-screen app itself, and check the whole flow on a real phone after deploying. iOS sometimes handles OAuth redirects in home-screen apps differently from Safari.
 
-## Voting on a time
+## Games with several possible times
 
-A game can also start as a question with 2 to 5 possible times (`propose_times()`). Every time is an ordinary `game_nights` row; the rows of one vote share a `vote_id`. The first time with a court request wins, which happens by itself at 4 players. As long as it has one, the other times are hidden and closed; when the booking fails or is cancelled, they are back.
+A planned game has 1 to 5 possible times; players tap the ones they can make. With more than one time it is a vote (`propose_times()`). Every time is an ordinary `game_nights` row; the rows of one vote share a `vote_id`. The first time with a court request wins, which happens by itself at 4 players. As long as it has one, the other times are hidden and closed; when the booking fails or is cancelled, they are back.
 
 ## Court booking (Cronos)
 
