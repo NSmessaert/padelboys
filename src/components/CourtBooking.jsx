@@ -1,4 +1,4 @@
-import { AUTO_BOOK_PLAYERS, bookAction, bookableFrom, isBookableYet } from '../lib/booking.js'
+import { AUTO_BOOK_PLAYERS, bookAction, bookableFrom } from '../lib/booking.js'
 import { formatDay } from '../lib/dates.js'
 
 // The Cronos court for a time that has none yet (once it's booked, the game
@@ -48,7 +48,6 @@ function describe(night, booking, taken) {
       break
   }
   if (taken) return { label: 'no court left right now' }
-  if (!isBookableYet(night.starts_at)) return { label: `bookable from ${formatDay(bookableFrom(night.starts_at))}` }
   if (night.playerIds.size < AUTO_BOOK_PLAYERS) return { label: `court gets booked at ${AUTO_BOOK_PLAYERS} players` }
   return { label: 'court not booked' }
 }
