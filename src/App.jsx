@@ -7,6 +7,7 @@ import Onboarding from './components/Onboarding.jsx'
 import Account from './components/Account.jsx'
 import NextGame from './components/NextGame.jsx'
 import Matches from './components/Matches.jsx'
+import PlanGame from './components/PlanGame.jsx'
 import Scores from './components/Scores.jsx'
 import Ranking from './components/Ranking.jsx'
 import Stats from './components/Stats.jsx'
@@ -44,6 +45,8 @@ function upsertPlayer(players, row) {
 export default function App() {
   const [started, setStarted] = useState(false)
   const [view, setView] = useState('home')
+  // The game you just planned, for as long as you stay on the matches tab.
+  const [plannedNightId, setPlannedNightId] = useState(null)
   const [players, setPlayers] = useState([])
   const [nights, setNights] = useState([])
   // Cronos court bookings (one row per BOOK) and the booking agent's latest
@@ -281,7 +284,8 @@ export default function App() {
     setNights((prev) => removeJoin(prev, nightId, playerId))
   }
 
-  // Planning a game also joins the planner. Returns whether it was planned.
+  // Planning a game also joins the planner and takes them to the new game.
+  // Returns whether it was planned.
   async function handlePlan(startsAt, endsAt) {
     const { data, error } = await supabase
       .from('game_nights')
@@ -304,6 +308,8 @@ export default function App() {
         .insert({ night_id: data.id, player_id: playerId })
       if (joinError) console.error('failed to join own game night', joinError)
     }
+    setPlannedNightId(data.id)
+    setView('matches')
     return true
   }
 
@@ -409,11 +415,12 @@ export default function App() {
     return true
   }
 
-  // The five views are display-toggled siblings of one scrolling document, so
+  // The views are display-toggled siblings of one scrolling document, so
   // the window's scroll position would otherwise carry over between tabs and
   // drop you mid-screen. Every screen change starts at the top.
   function handleNavChange(next) {
     setView(next)
+    setPlannedNightId(null)
     window.scrollTo(0, 0)
   }
 
@@ -552,7 +559,9 @@ export default function App() {
             players={roster}
           />
         ) : (
-          <EmptyView title="NO COURT BOOKED YET" note="plan a game in the matches tab" />
+          <EmptyView title="NO COURT BOOKED YET">
+            <button className="shuf" onClick={() => handleNavChange('plan')}>PLAN A GAME</button>
+          </EmptyView>
         )}
         {rankings.length > 0 && <Ranking rankings={rankings} players={roster} />}
       </>
@@ -578,7 +587,7 @@ export default function App() {
           isAdmin={admin}
           onJoin={handleJoin}
           onLeave={handleLeave}
-          onPlan={handlePlan}
+          plannedNightId={plannedNightId}
           onDeleteNight={handleDeleteNight}
           onAddHistory={handleAddHistory}
           onEditTime={handleEditTime}
@@ -590,6 +599,7 @@ export default function App() {
         />
       </>
     ),
+    plan: <PlanGame nights={sortedNights} bookings={bookings} availability={availability} onPlan={handlePlan} />,
     stats:
       finishedSets.length > 0 ? (
         <Stats sets={finishedSets} players={roster} rankings={rankings} />
