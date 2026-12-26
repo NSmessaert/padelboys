@@ -8,23 +8,9 @@ export const ICON_SIZE = 10
 // one 100-char string ('.' is transparent). Rows are joined below only to keep
 // the art readable here.
 //
-//   H #4fb8d8 court blue  6 #ffffff white  3 #8a8a8a net    x #ffd23a yellow
-//   u #ffb03a orange      X #ff4d8d pink   5 #f4f4f4 shine  4 #c8c8c8 silver
+//   6 #ffffff white  3 #8a8a8a grey  x #ffd23a yellow  u #ffb03a orange
+//   X #ff4d8d pink   5 #f4f4f4 shine 4 #c8c8c8 silver
 export const ICONS = {
-  // A padel court from above: white outline, net down the middle. Kept to 8
-  // columns so it's at most a pixel wider than the ball on each side.
-  court: [
-    '..........',
-    '..........',
-    '.66666666.',
-    '.6HH33HH6.',
-    '.6HH33HH6.',
-    '.6HH33HH6.',
-    '.6HH33HH6.',
-    '.66666666.',
-    '..........',
-    '..........',
-  ].join(''),
   ball: [
     '..........',
     '..........',

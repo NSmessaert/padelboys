@@ -16,88 +16,30 @@ import { bookingForNight, isBookedNight } from './lib/booking.js'
 import { hasSeenOnboarding, markOnboardingSeen } from './lib/identity.js'
 import { unsubscribeFromPush } from './lib/push.js'
 import { isAdmin, isPendingNight, isUpcomingNight, soonestNight } from './lib/nights.js'
+import {
+  NOTHING_BROUGHT,
+  addJoin,
+  addNight,
+  addSet,
+  nightFields,
+  patchNight,
+  removeJoin,
+  removeSet,
+  setBringing,
+  toBringing,
+  toNight,
+  toSet,
+} from './lib/nightState.js'
 import { checkForUpdate, watchForUpdates } from './lib/swUpdate.js'
 import { computeRatings, generateSchedule } from './lib/schedule.js'
 import { buildTickerItems, computeRankings } from './lib/stats.js'
 
-function toSet(row) {
-  return {
-    id: row.id,
-    night_id: row.night_id,
-    set_index: row.set_index,
-    team_a: row.team_a,
-    team_b: row.team_b,
-    score_a: row.score_a,
-    score_b: row.score_b,
-  }
-}
+const bySortOrder = (a, b) => a.sort_order - b.sort_order
 
-function toNight(row) {
-  return {
-    id: row.id,
-    starts_at: row.starts_at,
-    ends_at: row.ends_at,
-    status: row.status,
-    at_cronos: row.at_cronos ?? true,
-    court_booked: row.court_booked ?? false,
-    moved_from_start: row.moved_from_start ?? null,
-    moved_from_end: row.moved_from_end ?? null,
-    created_by: row.created_by ?? null,
-    schedule: row.schedule ?? null,
-    playerIds: new Set((row.night_players ?? []).map((np) => np.player_id)),
-    // playerId → { balls, drinks }: what each joined player says they'll bring.
-    bringing: new Map(
-      (row.night_players ?? []).map((np) => [np.player_id, { balls: !!np.brings_balls, drinks: !!np.brings_drinks }]),
-    ),
-    sets: (row.sets ?? []).map(toSet).sort((a, b) => a.set_index - b.set_index),
-  }
-}
-
-const NOTHING_BROUGHT = { balls: false, drinks: false }
-
-function addJoin(nights, nightId, joinedPlayerId) {
-  return nights.map((n) => {
-    if (n.id !== nightId) return n
-    const bringing = new Map(n.bringing)
-    if (!bringing.has(joinedPlayerId)) bringing.set(joinedPlayerId, NOTHING_BROUGHT)
-    return { ...n, playerIds: new Set(n.playerIds).add(joinedPlayerId), bringing, schedule: null }
-  })
-}
-
-function setBringing(nights, nightId, playerId, bringing) {
-  return nights.map((n) => {
-    if (n.id !== nightId || !n.playerIds.has(playerId)) return n
-    const next = new Map(n.bringing)
-    next.set(playerId, bringing)
-    return { ...n, bringing: next }
-  })
-}
-
-function setCourtBooked(nights, nightId, courtBooked) {
-  return nights.map((n) => (n.id === nightId ? { ...n, court_booked: courtBooked } : n))
-}
-
-function removeJoin(nights, nightId, leftPlayerId) {
-  return nights.map((n) => {
-    if (n.id !== nightId) return n
-    const playerIds = new Set(n.playerIds)
-    playerIds.delete(leftPlayerId)
-    const bringing = new Map(n.bringing)
-    bringing.delete(leftPlayerId)
-    return { ...n, playerIds, bringing, schedule: null }
-  })
-}
-
-function addSet(nights, nightId, set) {
-  return nights.map((n) =>
-    n.id === nightId && !n.sets.some((s) => s.id === set.id)
-      ? { ...n, sets: [...n.sets, set].sort((a, b) => a.set_index - b.set_index) }
-      : n,
-  )
-}
-
-function removeSet(nights, nightId, setId) {
-  return nights.map((n) => (n.id === nightId ? { ...n, sets: n.sets.filter((s) => s.id !== setId) } : n))
+function upsertPlayer(players, row) {
+  return players.some((p) => p.id === row.id)
+    ? players.map((p) => (p.id === row.id ? row : p))
+    : [...players, row].sort(bySortOrder)
 }
 
 export default function App() {
@@ -166,20 +108,12 @@ export default function App() {
     const channel = supabase
       .channel('players-changes')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'players' }, (payload) => {
-        setPlayers((prev) =>
-          prev.some((p) => p.id === payload.new.id)
-            ? prev
-            : [...prev, payload.new].sort((a, b) => a.sort_order - b.sort_order),
-        )
+        setPlayers((prev) => upsertPlayer(prev, payload.new))
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'players' }, (payload) => {
         // A player who was just let in shows up as an update of a row we
         // couldn't see before, so add it if it's new.
-        setPlayers((prev) =>
-          prev.some((p) => p.id === payload.new.id)
-            ? prev.map((p) => (p.id === payload.new.id ? payload.new : p))
-            : [...prev, payload.new].sort((a, b) => a.sort_order - b.sort_order),
-        )
+        setPlayers((prev) => upsertPlayer(prev, payload.new))
       })
       .subscribe()
 
@@ -199,42 +133,19 @@ export default function App() {
     const channel = supabase
       .channel('nights-changes')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_nights' }, (payload) => {
-        setNights((prev) =>
-          prev.some((n) => n.id === payload.new.id) ? prev : [...prev, toNight(payload.new)],
-        )
+        setNights((prev) => addNight(prev, toNight(payload.new)))
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'night_players' }, (payload) => {
         setNights((prev) => addJoin(prev, payload.new.night_id, payload.new.player_id))
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'night_players' }, (payload) => {
-        setNights((prev) =>
-          setBringing(prev, payload.new.night_id, payload.new.player_id, {
-            balls: !!payload.new.brings_balls,
-            drinks: !!payload.new.brings_drinks,
-          }),
-        )
+        setNights((prev) => setBringing(prev, payload.new.night_id, payload.new.player_id, toBringing(payload.new)))
       })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'night_players' }, (payload) => {
         setNights((prev) => removeJoin(prev, payload.old.night_id, payload.old.player_id))
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_nights' }, (payload) => {
-        setNights((prev) =>
-          prev.map((n) =>
-            n.id === payload.new.id
-              ? {
-                  ...n,
-                  starts_at: payload.new.starts_at,
-                  ends_at: payload.new.ends_at,
-                  schedule: payload.new.schedule ?? null,
-                  status: payload.new.status,
-                  at_cronos: payload.new.at_cronos ?? true,
-                  court_booked: payload.new.court_booked ?? false,
-                  moved_from_start: payload.new.moved_from_start ?? null,
-                  moved_from_end: payload.new.moved_from_end ?? null,
-                }
-              : n,
-          ),
-        )
+        setNights((prev) => patchNight(prev, payload.new.id, nightFields(payload.new)))
       })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'game_nights' }, (payload) => {
         setNights((prev) => prev.filter((n) => n.id !== payload.old.id))
@@ -375,13 +286,13 @@ export default function App() {
 
   async function handleShuffle(night) {
     const schedule = generateSchedule([...night.playerIds])
-    setNights((prev) => prev.map((n) => (n.id === night.id ? { ...n, schedule } : n)))
+    setNights((prev) => patchNight(prev, night.id, { schedule }))
     setShuffleToken((prev) => ({ nightId: night.id, token: (prev?.token ?? 0) + 1 }))
     const { error } = await supabase.from('game_nights').update({ schedule }).eq('id', night.id)
     if (error) console.error('failed to shuffle night', error)
   }
 
-  // Every game is at Cronos (at_cronos stays true in the database).
+  // Planning a game also joins the planner. Returns whether it was planned.
   async function handlePlan(startsAt, endsAt) {
     const { data, error } = await supabase
       .from('game_nights')
@@ -394,9 +305,9 @@ export default function App() {
       .single()
     if (error) {
       console.error('failed to plan game night', error)
-      return
+      return false
     }
-    setNights((prev) => (prev.some((n) => n.id === data.id) ? prev : [...prev, toNight(data)]))
+    setNights((prev) => addNight(prev, toNight(data)))
     if (playerId) {
       setNights((prev) => addJoin(prev, data.id, playerId))
       const { error: joinError } = await supabase
@@ -404,6 +315,7 @@ export default function App() {
         .insert({ night_id: data.id, player_id: playerId })
       if (joinError) console.error('failed to join own game night', joinError)
     }
+    return true
   }
 
   async function handleLogSet(nightId, setIndex, teamA, teamB, scoreA, scoreB) {
@@ -435,11 +347,11 @@ export default function App() {
       console.error('failed to finish night', error)
       return
     }
-    setNights((prev) => prev.map((n) => (n.id === nightId ? { ...n, status: 'finished' } : n)))
+    setNights((prev) => patchNight(prev, nightId, { status: 'finished' }))
   }
 
-  // Both toggles update the screen straight away and roll back if the
-  // database refuses, so tapping feels instant on a slow connection.
+  // Updates the screen straight away and rolls back if the database refuses,
+  // so tapping feels instant on a slow connection.
   async function handleToggleBringing(nightId, item, value) {
     if (!playerId) return
     const night = nights.find((n) => n.id === nightId)
@@ -458,19 +370,13 @@ export default function App() {
   }
 
   async function handleEditTime(nightId, startsAt, endsAt) {
-    const { error } = await supabase
-      .from('game_nights')
-      .update({ starts_at: startsAt.toISOString(), ends_at: endsAt?.toISOString() ?? null })
-      .eq('id', nightId)
+    const times = { starts_at: startsAt.toISOString(), ends_at: endsAt?.toISOString() ?? null }
+    const { error } = await supabase.from('game_nights').update(times).eq('id', nightId)
     if (error) {
       console.error('failed to edit game night time', error)
       return false
     }
-    setNights((prev) =>
-      prev.map((n) =>
-        n.id === nightId ? { ...n, starts_at: startsAt.toISOString(), ends_at: endsAt?.toISOString() ?? null } : n,
-      ),
-    )
+    setNights((prev) => patchNight(prev, nightId, times))
     return true
   }
 
@@ -495,7 +401,7 @@ export default function App() {
       console.error('failed to backfill game night', error)
       return false
     }
-    setNights((prev) => (prev.some((n) => n.id === night.id) ? prev : [...prev, toNight(night)]))
+    setNights((prev) => addNight(prev, toNight(night)))
 
     const rows = sets.map((s, i) => ({
       night_id: night.id,
@@ -548,9 +454,7 @@ export default function App() {
       console.error('failed to create player', error)
       return 'error'
     }
-    setPlayers((prev) =>
-      prev.some((p) => p.id === data.id) ? prev : [...prev, data].sort((a, b) => a.sort_order - b.sort_order),
-    )
+    setPlayers((prev) => upsertPlayer(prev, data))
     // Nights are only readable once you have a player, so the earlier load
     // came back empty.
     loadNights()

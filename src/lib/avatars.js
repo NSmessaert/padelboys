@@ -14,16 +14,6 @@ export const SPECIES = [
   { key: 'wolf', label: 'Wolf' },
 ]
 
-const SPECIES_KEYS = new Set(SPECIES.map((s) => s.key))
-
-export function isValidSpecies(key) {
-  return SPECIES_KEYS.has(key)
-}
-
-export function isValidAccent(hex) {
-  return ACCENT_PALETTE.includes(hex)
-}
-
 const DARK = '#140a20'
 const WHITE = '#ffffff'
 
@@ -32,7 +22,7 @@ const SHOULDERS = ['...AAAAAAAAAA...', '.AAAAAAAAAAAAAA.', 'AAAAAAAAAAAAAAAA']
 
 // The premade characters on the 16x16 avatar grid. Each row is one line of
 // pixels; the key under each drawing maps its letters to palette colours, '.'
-// is transparent. A is the player's accent (added in speciesString).
+// is transparent. A is the player's accent (added in avatarFromSpecies).
 const FIXED_ART = {
   bear: {
     rows: [
@@ -145,7 +135,9 @@ const HUMAN_ROWS = [
 
 export const PRESET_ROWS = { ...Object.fromEntries(Object.entries(FIXED_ART).map(([k, v]) => [k, v.rows])), human: HUMAN_ROWS }
 
-function speciesString(species, player) {
+// A premade character as an avatar string, also used as a starting point in
+// the editor.
+export function avatarFromSpecies(species, player) {
   const shirt = { A: player?.accent ?? ACCENT_PALETTE[0] }
   if (species === 'human' || !FIXED_ART[species]) {
     return artFromRows([...HUMAN_ROWS, ...SHOULDERS], {
@@ -162,11 +154,5 @@ function speciesString(species, player) {
 }
 
 export function speciesArt(species, player) {
-  return cellsToRects(decodeCells(speciesString(species, player)))
-}
-
-// Seed a drawable avatar from one of the premade characters, so the editor
-// can offer them as starting points.
-export function avatarFromSpecies(species, player) {
-  return speciesString(species, player)
+  return cellsToRects(decodeCells(avatarFromSpecies(species, player)))
 }

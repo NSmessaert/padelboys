@@ -1,51 +1,22 @@
+import { formatDay, formatTimeRange } from './dates.js'
+
 // A night is one court: exactly four players, and the database caps joins at
 // four too (see night_cap_four_planner_controls.sql). schedule.js can still
 // rotate five or six through a bench, but no night reaches that any more.
 export const MIN_NIGHT_PLAYERS = 4
 export const NIGHT_CAP = 4
-export const PLANNING_WINDOW_DAYS = 21
 
-const WEEKDAY = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
-const MONTH = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
-
-export function upcomingDays(from = new Date()) {
-  return Array.from({ length: PLANNING_WINDOW_DAYS }, (_, i) => {
-    const date = new Date(from)
-    date.setDate(date.getDate() + i)
-    return date
-  })
-}
-
-export function combineDateAndTime(date, time) {
-  const [hours, minutes] = time.split(':').map(Number)
-  const combined = new Date(date)
-  combined.setHours(hours, minutes, 0, 0)
-  return combined
-}
-
-function formatTime(date) {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-}
-
-export function formatNightWhen(isoOrDate, endIsoOrDate) {
-  const date = new Date(isoOrDate)
-  const weekday = WEEKDAY[date.getDay()]
-  const day = String(date.getDate()).padStart(2, '0')
-  const month = MONTH[date.getMonth()]
-  const time = endIsoOrDate ? `${formatTime(date)}-${formatTime(new Date(endIsoOrDate))}` : formatTime(date)
-  return `${weekday} ${day} ${month} · ${time}`
+export function formatNightWhen(start, end) {
+  return `${formatDay(start)} · ${formatTimeRange(start, end)}`
 }
 
 // What a moved game used to be, for its "WAS ..." tag: just the times when
 // it stayed on the same day, the day too when it didn't.
 export function formatMovedFrom(night) {
   if (!night.moved_from_start) return null
-  const was = new Date(night.moved_from_start)
-  const now = new Date(night.starts_at)
-  const end = night.moved_from_end ? new Date(night.moved_from_end) : null
-  const time = end ? `${formatTime(was)}-${formatTime(end)}` : formatTime(was)
-  if (was.toDateString() === now.toDateString()) return time
-  return `${WEEKDAY[was.getDay()]} ${String(was.getDate()).padStart(2, '0')} ${MONTH[was.getMonth()]} · ${time}`
+  const time = formatTimeRange(night.moved_from_start, night.moved_from_end)
+  const day = formatDay(night.moved_from_start)
+  return day === formatDay(night.starts_at) ? time : `${day} · ${time}`
 }
 
 export function joinedPlayers(night, players) {
@@ -56,6 +27,11 @@ export function playerName(players, id) {
   return players.find((p) => p.id === id)?.name ?? '???'
 }
 
+// "ANN+BOB", for a team.
+export function teamNames(players, ids) {
+  return ids.map((id) => playerName(players, id)).join('+')
+}
+
 export function isFull(joinedCount) {
   return joinedCount >= NIGHT_CAP
 }
@@ -63,10 +39,6 @@ export function isFull(joinedCount) {
 // Enough to play, but more can still join until the night is full.
 export function isReady(joinedCount) {
   return joinedCount >= MIN_NIGHT_PLAYERS
-}
-
-export function spotsRemaining(joinedCount) {
-  return Math.max(0, NIGHT_CAP - joinedCount)
 }
 
 export function playersNeeded(joinedCount) {

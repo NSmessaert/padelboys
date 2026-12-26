@@ -6,14 +6,13 @@ import {
   GRID_W,
   PALETTE,
   PALETTE_GROUPS,
-  TRANSPARENT,
   decodeCells,
+  emptyCells,
   encodeCells,
-  hexToCode,
   isValidAvatar,
 } from '../lib/pixels.js'
 import { SAVED_AVATAR_LIMIT, deleteSavedAvatar, listSavedAvatars, saveAvatar } from '../lib/savedAvatars.js'
-import { copyAvatarToClipboard, parseAvatarText, readAvatarFromClipboard, readAvatarFromPasteEvent } from '../lib/avatarImport.js'
+import { avatarFromText, copyAvatarToClipboard, readAvatarFromClipboard, readAvatarFromPasteEvent } from '../lib/avatarImport.js'
 
 const IMPORT_ERRORS = {
   text: "THAT'S NOT AN AVATAR CODE OR IMAGE",
@@ -183,7 +182,7 @@ export default function AvatarEditor({ me, onAvatarChange }) {
   const current = encodeCells(cells)
   const preview = { ...me, avatar: current }
   const currentIsSaved = saved.some((s) => s.avatar === current)
-  const blank = current === TRANSPARENT.repeat(GRID_W * GRID_H)
+  const blank = cells.every((row) => row.every((hex) => !hex))
 
   return (
     <div className="ped">
@@ -191,7 +190,7 @@ export default function AvatarEditor({ me, onAvatarChange }) {
         <Avatar player={preview} className="lg" />
         <div className="pedmeta">
           <div className="note">{note}</div>
-          <button className="pedclear" onClick={() => commit(decodeCells(TRANSPARENT.repeat(GRID_W * GRID_H)))}>
+          <button className="pedclear" onClick={() => commit(emptyCells())}>
             CLEAR
           </button>
           <div className="pedclip">
@@ -213,7 +212,7 @@ export default function AvatarEditor({ me, onAvatarChange }) {
           onPaste={handlePaste}
           onChange={(e) => {
             // Some keyboards insert text without a paste event.
-            if (e.target.value.replace(/\s+/g, '').length >= GRID_W * GRID_H) applyImport(parseFromField(e.target.value))
+            if (e.target.value.replace(/\s+/g, '').length >= GRID_W * GRID_H) applyImport(avatarFromText(e.target.value))
           }}
         />
       )}
@@ -299,12 +298,7 @@ export default function AvatarEditor({ me, onAvatarChange }) {
 }
 
 function startingCells(me) {
-  if (!me) return decodeCells(TRANSPARENT.repeat(GRID_W * GRID_H))
+  if (!me) return emptyCells()
   if (isValidAvatar(me.avatar)) return decodeCells(me.avatar)
   return decodeCells(avatarFromSpecies(me.species, me))
-}
-
-function parseFromField(text) {
-  const avatar = parseAvatarText(text)
-  return avatar ? { avatar } : { error: 'text' }
 }

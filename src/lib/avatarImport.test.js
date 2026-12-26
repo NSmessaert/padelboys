@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { avatarHexAt, parseAvatarText, pixelsToAvatar } from './avatarImport.js'
-import { CELL_COUNT, GRID_W, PALETTE, hexToCode, isValidAvatar } from './pixels.js'
+import { parseAvatarText, pixelsToAvatar } from './avatarImport.js'
+import { CELL_COUNT, GRID_W, PALETTE, hexToCode, codeToHex, isValidAvatar } from './pixels.js'
+
+const avatarHexAt = (avatar, x, y) => codeToHex(avatar[y * GRID_W + x])
 
 const red = hexToCode('#ff4d4d')
 const blue = hexToCode('#2d5bff')

@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { AUTO_BOOK_PLAYERS, bookAction, bookableFrom, formatDay, isBookableYet, slotAvailability } from '../lib/booking.js'
+import { AUTO_BOOK_PLAYERS, bookAction, bookableFrom, isBookableYet, slotAvailability } from '../lib/booking.js'
+import { formatDay } from '../lib/dates.js'
 
-// The Cronos court for one night: its booking status for everyone, and the
+// The Cronos court for a game that has none yet (once it's booked, the game
+// gets a BookedCard instead): the booking status for everyone, and the
 // BOOK / CANCEL controls for players with booking rights. A full game requests
 // its court by itself; BOOK NOW does it before that. Booking itself is
 // done by the admin's booking agent; this only records the request and shows
@@ -31,19 +33,19 @@ export default function CourtBooking({ night, booking, me, availability, onBook,
         {status.note && <span className="note" style={{ display: 'block', marginTop: 2 }}>{status.note}</span>}
         {error && <span className="note" style={{ display: 'block', color: 'var(--pink)' }}>★ {error}</span>}
       </span>
-      {canBook && action === 'book' && (
-        <button type="button" className="joinbtn" disabled={busy} onClick={() => run(() => onBook(night.id))}>
-          {booking?.status === 'failed' ? 'TRY AGAIN' : 'BOOK'}
+      {canBook && (action === 'book' || action === 'early') && (
+        <button
+          type="button"
+          className={action === 'book' ? 'joinbtn' : 'calbtn'}
+          disabled={busy}
+          onClick={() => run(() => onBook(night.id))}
+        >
+          {booking?.status === 'failed' ? 'TRY AGAIN' : action === 'book' ? 'BOOK' : 'BOOK NOW'}
         </button>
       )}
-      {canBook && action === 'early' && (
-        <button type="button" className="calbtn" disabled={busy} onClick={() => run(() => onBook(night.id))}>
-          {booking?.status === 'failed' ? 'TRY AGAIN' : 'BOOK NOW'}
-        </button>
-      )}
-      {canBook && ['requested', 'queued', 'booked'].includes(booking?.status) && action !== 'past' && (
+      {canBook && action === 'live' && (
         <button type="button" className="xdel" disabled={busy} onClick={() => run(() => onCancelBooking(booking.id))}>
-          {booking.status === 'booked' ? 'CANCEL COURT' : 'CANCEL'}
+          CANCEL
         </button>
       )}
     </div>
@@ -59,10 +61,6 @@ function describe(booking, night, availability, now) {
         label: 'COURT: QUEUED',
         note: `booked when the week opens, ${formatDay(bookableFrom(night.starts_at))} 00:00`,
       }
-    case 'booked':
-      return { label: `COURT ${booking.court} BOOKED`, note: 'at cronos' }
-    case 'cancel_requested':
-      return { label: 'COURT: CANCELLING…', note: null }
     case 'failed':
       return { label: 'COURT: BOOKING FAILED', note: booking.message?.toLowerCase() ?? null }
     default:

@@ -3,11 +3,17 @@ import {
   bookAction,
   bookableFrom,
   bookingForNight,
-  compressStarts,
-  freeStartsForDay,
+  calendarWeeks,
+  dayCells,
+  defaultStart,
+  freeCourts,
+  freeForSlot,
+  gameWindow,
   isBookableYet,
+  isFullyBooked,
   minutesBetween,
   slotAvailability,
+  slotFreeCourts,
 } from './booking.js'
 
 const night = (overrides = {}) => ({
@@ -119,29 +125,6 @@ describe('slotAvailability', () => {
     expect(slotAvailability(options, new Date(2027, 0, 20, 18, 0), new Date(2027, 0, 20, 20, 0))).toEqual({ known: false })
   })
 })
-
-describe('compressStarts / freeStartsForDay', () => {
-  it('merges half-hour runs', () => {
-    expect(compressStarts(['20:00', '17:30', '18:00', '18:30'])).toBe('17:30-18:30, 20:00')
-    expect(compressStarts([])).toBe('')
-  })
-
-  it('groups a day by the longest match that fits', () => {
-    const options = [
-      { date: '2026-12-30', start: '17:30', minutes: 120 },
-      { date: '2026-12-30', start: '18:00', minutes: 120 },
-      { date: '2026-12-30', start: '21:00', minutes: 90 },
-    ]
-    expect(freeStartsForDay(options, new Date(2026, 11, 30))).toEqual({
-      known: true,
-      twoHours: '17:30-18:00',
-      ninety: '21:00',
-    })
-    expect(freeStartsForDay(options, new Date(2026, 11, 31)).known).toBe(false)
-  })
-})
-
-import { calendarWeeks, dayCells, defaultStart, freeCourts, freeForSlot, gameWindow, isFullyBooked, slotFreeCourts } from './booking.js'
 
 describe('planning calendar', () => {
   it('shows fixed Monday-to-Sunday weeks from the current week', () => {

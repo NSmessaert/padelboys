@@ -1,7 +1,6 @@
 import { joinedPlayers } from '../lib/nights.js'
+import { NOTHING_BROUGHT } from '../lib/nightState.js'
 import PixelIcon from './PixelIcon.jsx'
-
-const NOTHING_BROUGHT = { balls: false, drinks: false }
 
 function whoBrings(night, players, item) {
   return joinedPlayers(night, players)

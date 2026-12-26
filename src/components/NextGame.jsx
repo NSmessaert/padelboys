@@ -8,8 +8,8 @@ import {
   isFull,
   isReady,
   joinedPlayers,
-  playerName,
   playersNeeded,
+  teamNames,
 } from '../lib/nights.js'
 import { fairnessPercent, isScheduleLocked, roundCountFor } from '../lib/schedule.js'
 
@@ -67,13 +67,13 @@ function ScheduleSet({ set, index, players, joined, ratings, revealCount }) {
         <div className="tnames">
           {setRevealed ? (
             <>
-              {set.a.map((id) => playerName(players, id)).join('+')} vs {set.b.map((id) => playerName(players, id)).join('+')}
+              {teamNames(players, set.a)} vs {teamNames(players, set.b)}
               {' · '}
               <b>FAIR {fairnessPercent(ratings, set.a, set.b)}%</b>
               {sittingOut.length > 0 && (
                 <>
                   {' · '}
-                  <span className="sitout">SITS {sittingOut.map((id) => playerName(players, id)).join('+')}</span>
+                  <span className="sitout">SITS {teamNames(players, sittingOut)}</span>
                 </>
               )}
             </>
