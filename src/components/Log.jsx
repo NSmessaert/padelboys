@@ -121,12 +121,10 @@ export default function Log({ nights, allNights, players, me, isAdmin, onLogSet,
                   <PlayerChip key={p.id} player={p} />
                 ))}
               </div>
-              {canScoreNight(night, me) ? (
+              {canScoreNight(night, me) && (
                 <button className="joinbtn" onClick={() => setOpenNightId(night.id)}>
                   LOG SCORES
                 </button>
-              ) : (
-                <div className="note">only these players can log the scores</div>
               )}
               {canManageNight(night, me) && (
                 <div className="loggedset">
