@@ -123,6 +123,7 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 
 /* ---------- matches tab ---------- */
 .game{border:var(--px) solid var(--court);background:var(--ink);padding:12px 10px;margin-bottom:12px}
+.box.scoring{margin-bottom:20px}
 .game .avs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
 .game.booked{border-color:var(--sun)}
 .game.planned{padding:10px 10px}
@@ -263,12 +264,9 @@ nav a{flex:1;text-align:center;padding:14px 0 16px;cursor:pointer;
   font-family:'Press Start 2P',monospace;font-size:8px;color:var(--lav);text-decoration:none}
 nav a.on{color:var(--orange);background:#2d1830}
 nav a .ic{display:block;font-size:14px;margin-bottom:6px;font-family:'VT323',monospace}
-nav a.plus{position:relative;flex:0 0 72px;padding:0}
-.plusbox{position:absolute;left:50%;top:-26px;transform:translateX(-50%);
-  width:52px;height:52px;line-height:52px;font-size:20px;text-align:center;
-  background:var(--orange);color:var(--dusk);border:var(--px) solid var(--cream);
-  box-shadow:0 5px 0 var(--ink)}
-nav a.plus.on .plusbox{background:var(--pink);color:var(--cream)}
+nav a .ic{position:relative;width:max-content;margin-left:auto;margin-right:auto}
+nav a .badge{position:absolute;left:100%;top:-4px;margin-left:4px;font-size:7px;
+  color:var(--cream);background:var(--pink);padding:1px 4px}
 
 /* ---------- update toast ---------- */
 .updatetoast{position:fixed;left:50%;transform:translateX(-50%);
