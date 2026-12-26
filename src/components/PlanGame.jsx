@@ -13,7 +13,7 @@ import {
   isFullyBooked,
   snapshotAge,
 } from '../lib/booking.js'
-import { addMinutes, dateKey, formatDay, formatTimeRange, startOfDay } from '../lib/dates.js'
+import { addMinutes, dateKey, formatDay, startOfDay } from '../lib/dates.js'
 
 const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 
@@ -29,7 +29,8 @@ function firstPlannableDay(now) {
 }
 
 // Plan a game: pick a day in the calendar, tap a start time on the strip of
-// free courts, pick a length, plan. Every game is at Cronos.
+// free courts, pick a length, plan. Every game is at Cronos. The parent shows
+// the new game once it's planned.
 export default function PlanGame({ nights, bookings, availability, onPlan }) {
   const now = new Date()
   const today = startOfDay(now)
@@ -67,11 +68,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
     setSaving(true)
     const ok = await onPlan(startsAt, endsAt)
     setSaving(false)
-    setMessage(
-      ok
-        ? `★ PLANNED ${formatDay(startsAt)} ${formatTimeRange(startsAt, endsAt)} — THE BOYS GOT A PUSH!`
-        : 'FAILED TO PLAN — TRY AGAIN',
-    )
+    setMessage(ok ? '' : 'FAILED TO PLAN — TRY AGAIN')
   }
 
   return (

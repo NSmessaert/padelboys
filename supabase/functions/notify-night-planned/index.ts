@@ -2,7 +2,7 @@
 // to every subscribed device except the planner's own.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { sendWebPush } from '../_shared/push.ts'
-import { formatNightWhen } from '../_shared/format.ts'
+import { formatDayInBrussels, formatRangeInBrussels } from '../_shared/format.ts'
 
 Deno.serve(async (req) => {
   const { nightId, plannerId } = await req.json()
@@ -24,6 +24,8 @@ Deno.serve(async (req) => {
     return new Response('night not found', { status: 404 })
   }
 
+  const { data: planner } = await supabase.from('players').select('name').eq('id', plannerId).maybeSingle()
+
   const { data: subs, error: subsError } = await supabase
     .from('push_subscriptions')
     .select('id, endpoint, p256dh, auth')
@@ -34,8 +36,8 @@ Deno.serve(async (req) => {
   }
 
   const payload = {
-    title: 'NEW NIGHT PLANNED',
-    body: formatNightWhen(night.starts_at),
+    title: `PADEL ON ${formatDayInBrussels(night.starts_at)}, ${formatRangeInBrussels(night.starts_at, null)}?`,
+    body: `${planner?.name ?? 'Someone'} is in. Are you?`,
     url: '/',
   }
 

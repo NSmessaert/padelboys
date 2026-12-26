@@ -1,9 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import PlayerChip from './PlayerChip.jsx'
 import NightExtras from './NightExtras.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
 import CourtBooking from './CourtBooking.jsx'
-import PlanGame from './PlanGame.jsx'
 import SlotPicker, { GameStrip, pickedSlot } from './SlotPicker.jsx'
 import { bookingForNight, dayCells, hasLiveBooking, isBookedNight, minutesBetween, slotFreeCourts } from '../lib/booking.js'
 import { formatDay, startOfDay, timeKey } from '../lib/dates.js'
@@ -143,12 +142,14 @@ function JoinButton({ night, me, onJoin, onLeave }) {
 }
 
 // A planned game whose court isn't booked yet: just enough to rally the
-// players and get it booked.
-function PlannedRow({ night, players, me, booking, availability, onJoin, onLeave, onDeleteNight, onEditTime, onBook, onCancelBooking }) {
+// players and get it booked. `justPlanned`: you planned it a moment ago, so
+// scroll to it and say so.
+function PlannedRow({ night, justPlanned, players, me, booking, availability, onJoin, onLeave, onDeleteNight, onEditTime, onBook, onCancelBooking }) {
   const joined = joinedPlayers(night, players)
   const canManage = canManageNight(night, me)
   const [editing, setEditing] = useState(false)
   const locked = hasLiveBooking(booking)
+  const card = useRef(null)
   const movedFrom = formatMovedFrom(night)
   const slotFree = slotFreeCourts(night.starts_at, night.ends_at, availability)
   const actions = canManage
@@ -158,8 +159,13 @@ function PlannedRow({ night, players, me, booking, availability, onJoin, onLeave
       ]
     : []
 
+  useEffect(() => {
+    if (justPlanned) card.current?.scrollIntoView({ block: 'center' })
+  }, [justPlanned])
+
   return (
-    <div className="game planned">
+    <div className="game planned" ref={card}>
+      {justPlanned && <div className="justplanned">★ PLANNED — THE BOYS GOT A PUSH!</div>}
       <div className="when">
         <span className="d p2">{formatNightWhen(night.starts_at, night.ends_at)}</span>
         <span className="c p2">{joined.length}/{NIGHT_CAP}</span>
@@ -230,7 +236,7 @@ function BookedCard({ night, players, me, booking, onJoin, onLeave, onDeleteNigh
   )
 }
 
-export default function Matches({ nights, history, players, me, isAdmin, bookings = [], availability = null, onJoin, onLeave, onPlan, onDeleteNight, onAddHistory, onEditTime, onToggleBringing, onBook, onCancelBooking }) {
+export default function Matches({ nights, history, players, me, isAdmin, bookings = [], availability = null, plannedNightId = null, onJoin, onLeave, onDeleteNight, onAddHistory, onEditTime, onToggleBringing, onBook, onCancelBooking }) {
   if (!me) return null
 
   const withBooking = nights.map((night) => ({ night, booking: bookingForNight(bookings, night.id) }))
@@ -252,13 +258,13 @@ export default function Matches({ nights, history, players, me, isAdmin, booking
       <section>
         <h2 className="p2">PLANNED</h2>
         {planned.length === 0 ? (
-          <div className="note">nothing planned yet: pick a slot below</div>
+          <div className="note">nothing planned yet: tap + to plan a game</div>
         ) : (
-          planned.map(({ night, booking }) => <PlannedRow key={night.id} night={night} booking={booking} {...shared} />)
+          planned.map(({ night, booking }) => (
+            <PlannedRow key={night.id} night={night} justPlanned={night.id === plannedNightId} booking={booking} {...shared} />
+          ))
         )}
       </section>
-
-      <PlanGame nights={nights} bookings={bookings} availability={availability} onPlan={onPlan} />
 
       <section>
         <h2 className="p2">HISTORY</h2>

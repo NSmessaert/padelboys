@@ -73,6 +73,7 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .note{font-size:15px;color:var(--lav);margin-top:8px}
 .note b{color:var(--orange)}
 .soon{text-align:center;padding:70px 20px;color:var(--lav)}
+.soon .shuf{margin-top:4px}
 .soon .big{font-size:12px;color:var(--orange);margin-bottom:16px}
 
 /* ---------- avatars ---------- */
@@ -128,6 +129,7 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .game.booked{border-color:var(--sun)}
 .game.planned{padding:10px 10px}
 .game.planned .avs{margin:8px 0}
+.justplanned{font-size:18px;color:var(--orange);margin-bottom:8px}
 .movedtag{display:inline-block;font-size:8px;color:var(--dusk);background:var(--lav);padding:5px 6px;margin:-4px 0 8px}
 .slotwarn{font-size:9px;line-height:1.6;color:var(--cream);background:#7a0a2e;border:2px solid var(--pink);padding:7px 8px;margin:6px 0 2px}
 .game .avs .count{align-self:center;margin-left:auto;font-size:8px;color:var(--dusk);background:var(--sun);padding:5px 6px}
@@ -263,10 +265,15 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);
 nav a{flex:1;text-align:center;padding:14px 0 16px;cursor:pointer;
   font-family:'Press Start 2P',monospace;font-size:8px;color:var(--lav);text-decoration:none}
 nav a.on{color:var(--orange);background:#2d1830}
-nav a .ic{display:block;font-size:14px;margin-bottom:6px;font-family:'VT323',monospace}
-nav a .ic{position:relative;width:max-content;margin-left:auto;margin-right:auto}
+nav a .ic{display:block;position:relative;width:max-content;margin:0 auto 6px;font-size:14px;font-family:'VT323',monospace}
 nav a .badge{position:absolute;left:100%;top:-4px;margin-left:4px;font-size:7px;
   color:var(--cream);background:var(--pink);padding:1px 4px}
+nav a.plus{position:relative;flex:0 0 76px;display:flex;flex-direction:column;justify-content:flex-end}
+.plusbox{position:absolute;left:50%;top:-26px;transform:translateX(-50%);
+  width:52px;height:52px;line-height:46px;font-size:20px;text-align:center;
+  background:var(--orange);color:var(--dusk);border:var(--px) solid var(--cream);
+  box-shadow:0 5px 0 var(--ink)}
+nav a.plus.on .plusbox{background:var(--sun)}
 
 /* ---------- update toast ---------- */
 .updatetoast{position:fixed;left:50%;transform:translateX(-50%);
