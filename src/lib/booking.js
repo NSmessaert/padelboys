@@ -3,7 +3,9 @@
 // supabase/functions/booking-agent): this module only reads its outcome.
 
 export const LIVE_STATUSES = ['requested', 'queued', 'booked', 'cancel_requested']
-export const MIN_PLAYERS_TO_BOOK = 4
+// A game with this many players requests its court by itself (see
+// auto_book_at_four.sql, which is what actually does it).
+export const AUTO_BOOK_PLAYERS = 4
 // Cronos opens a week for booking on Monday 00:00, two weeks ahead.
 export const WEEKS_AHEAD = 2
 
@@ -64,13 +66,13 @@ export function isBookableYet(startsAt, now = new Date()) {
 
 // What may a player with booking rights do with this night?
 //   'book'     — BOOK is available
-//   'need'     — fewer than 4 joined
+//   'early'    — fewer than 4 joined: it books itself at 4, or BOOK NOW
 //   'past'     — the night has started or is finished
 //   'live'     — a booking is already in progress or done
 export function bookAction(night, booking, now = new Date()) {
   if (night.status === 'finished' || new Date(night.starts_at) <= now) return 'past'
   if (hasLiveBooking(booking)) return 'live'
-  if (night.playerIds.size < MIN_PLAYERS_TO_BOOK) return 'need'
+  if (night.playerIds.size < AUTO_BOOK_PLAYERS) return 'early'
   return 'book'
 }
 

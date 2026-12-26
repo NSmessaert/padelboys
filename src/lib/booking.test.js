@@ -50,8 +50,9 @@ describe('bookAction', () => {
     expect(bookAction(night(), { status: 'failed' }, now)).toBe('book')
   })
 
-  it('needs 4 players', () => {
-    expect(bookAction(night({ playerIds: new Set(['a', 'b', 'c']) }), null, now)).toBe('need')
+  it('offers early booking below 4 players', () => {
+    expect(bookAction(night({ playerIds: new Set(['a', 'b', 'c']) }), null, now)).toBe('early')
+    expect(bookAction(night({ playerIds: new Set(['a']) }), { status: 'queued' }, now)).toBe('live')
   })
 
   it('does nothing for started or finished nights', () => {

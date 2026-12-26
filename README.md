@@ -42,9 +42,9 @@ On iPhone, sign in from the installed home-screen app itself, and check the whol
 
 ## Court booking (Cronos)
 
-Players with booking rights (the admin, plus whoever the admin allows under the account tab) can tap **BOOK** on a Cronos night once 4 players have joined. The app never talks to Cronos itself: a booking agent on the admin's own machine, with the admin's own Cronos sign-in, picks requests up and reports the outcome. The agent lives outside this repo.
+A game requests its court by itself as soon as 4 players have joined. Players with booking rights (the admin, plus whoever the admin allows under the account tab) can tap **BOOK NOW** to book it before that. The app never talks to Cronos itself: a booking agent on the admin's own machine, with the admin's own Cronos sign-in, picks requests up and reports the outcome. The agent lives outside this repo.
 
-- `court_bookings`: one row per BOOK. Status: `requested` → `queued` (week not open yet) → `booked` / `failed`; cancelling a booked court goes through `cancel_requested` → `cancelled`. Clients only use `request_court_booking()` and `cancel_court_booking()`.
+- `court_bookings`: one row per booking request, by hand or automatic (`auto`). An automatic request is withdrawn when a player leaves before the court is booked. Status: `requested` → `queued` (week not open yet) → `booked` / `failed`; cancelling a booked court goes through `cancel_requested` → `cancelled`. Clients only use `request_court_booking()` and `cancel_court_booking()`.
 - `court_availability`: one row with the agent's latest snapshot of when a court is free (no names).
 - `booking-agent` Edge Function: the agent's only way in, authenticated with its own secret instead of a database key.
 
