@@ -1,8 +1,8 @@
--- Court booking: a night with 4 players can be booked on the Cronos courts.
+-- Court booking: a night with 4 players can get a court booked.
 --
--- The app never talks to Cronos. Players with booking rights tap BOOK, which
--- records a request here. A booking agent running on the admin's own machine
--- (outside this repo, with the admin's own Cronos sign-in) picks requests up
+-- The app never talks to the external booking tool. Players with booking rights
+-- tap BOOK, which records a request here. A booking agent running on the admin's own machine
+-- (outside this repo, with the admin's own sign-in) picks requests up
 -- through the booking-agent Edge Function, books the court, and reports back.
 -- The app only ever sees the outcome: status, court number, and when a court
 -- is free (the availability row), never who else booked what.
@@ -11,9 +11,9 @@
 --   requested        BOOK was tapped; the agent books it as soon as it can
 --   queued           the agent saw it, but that week isn't bookable yet; it
 --                    is booked when the week opens (Monday 00:00, two weeks out)
---   booked           booked on court 1 or 2 (court, cronos_booking_id set)
+--   booked           booked on court 1 or 2 (court, external_booking_id set)
 --   failed           couldn't be booked (message says why); nothing to undo
---   cancel_requested a booked court should be cancelled at Cronos
+--   cancel_requested a booked court should be cancelled in the booking tool
 --   cancelled        cancelled, before or after it was booked
 
 -- ── Who may book ────────────────────────────────────────────────────────────
@@ -59,7 +59,7 @@ grant execute on function set_player_can_book(uuid, boolean) to authenticated;
 
 create table court_bookings (
   id uuid primary key default gen_random_uuid(),
-  -- set null, not cascade: a deleted night may still hold a court at Cronos
+  -- set null, not cascade: a deleted night may still hold a booked court
   -- that the agent has to cancel (see the delete trigger below).
   night_id uuid references game_nights(id) on delete set null,
   starts_at timestamptz not null,
@@ -67,7 +67,7 @@ create table court_bookings (
   status text not null default 'requested'
     check (status in ('requested', 'queued', 'booked', 'failed', 'cancel_requested', 'cancelled')),
   court smallint check (court in (1, 2)),
-  cronos_booking_id integer,
+  external_booking_id integer,
   message text,
   requested_by uuid references players(id) on delete set null,
   requested_at timestamptz not null default now(),
@@ -121,7 +121,7 @@ begin
     raise exception 'a court is booked once 4 players have joined' using errcode = '22023';
   end if;
 
-  -- Cronos bookings start on the hour or half hour and last at most 120
+  -- Court bookings start on the hour or half hour and last at most 120
   -- minutes; a night without an end time, or a longer one, books 2 hours.
   if extract(minute from n.starts_at at time zone 'Europe/Brussels')::int not in (0, 30)
      or extract(second from n.starts_at)::int <> 0 then
@@ -145,7 +145,7 @@ begin
 end;
 $$;
 
--- Not booked yet: simply cancelled. Booked: the agent cancels it at Cronos.
+-- Not booked yet: simply cancelled. Booked: the agent cancels it in the booking tool.
 create function cancel_court_booking(p_booking_id uuid) returns court_bookings
 language plpgsql security definer set search_path = public as $$
 declare
@@ -175,7 +175,7 @@ grant execute on function cancel_court_booking(uuid) to authenticated;
 
 -- ── Keep nights and bookings consistent ─────────────────────────────────────
 
--- A booked night can't move: the court at Cronos would stay at the old time.
+-- A booked night can't move: the booked court would stay at the old time.
 create function guard_booked_night_time() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin

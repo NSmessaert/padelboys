@@ -1,4 +1,4 @@
-// Court booking: pure helpers for what the app shows about a night's Cronos
+// Court booking: pure helpers for what the app shows about a night's court
 // booking and about free courts. The booking itself happens elsewhere (see
 // supabase/functions/booking-agent): this module only reads its outcome.
 
@@ -8,7 +8,7 @@ const LIVE_STATUSES = ['requested', 'queued', 'booked', 'cancel_requested']
 // A game with this many players requests its court by itself (see
 // auto_book_at_four.sql, which is what actually does it).
 export const AUTO_BOOK_PLAYERS = 4
-// Cronos opens a week for booking on Monday 00:00, two weeks ahead.
+// The booking tool opens a week on Monday 00:00, two weeks ahead.
 const WEEKS_AHEAD = 2
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -33,7 +33,7 @@ export function isBookedNight(night, booking) {
 }
 
 // Monday 00:00 (local time) of the week in which the night's week becomes
-// bookable at Cronos.
+// bookable.
 export function bookableFrom(startsAt) {
   const d = new Date(startsAt)
   const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
@@ -75,8 +75,8 @@ export function snapshotAge(updatedAt, now = new Date()) {
 
 // ── Planning calendar ───────────────────────────────────────────────────────
 
-// Bookable hours at Cronos that the group plays in: working-day evenings, and
-// weekends all day. Each day is split into half-hour cells.
+// Bookable hours the group plays in: working-day evenings, and weekends all
+// day. Each day is split into half-hour cells.
 const DAY_HOURS = {
   weekday: { start: '17:30', end: '22:30' },
   weekend: { start: '09:00', end: '22:30' },
