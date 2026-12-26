@@ -90,3 +90,10 @@ export function canManageNight(night, player) {
   if (isAdmin(player)) return true
   return night.created_by != null && night.created_by === player.id && night.status !== 'finished'
 }
+
+// Logging and deleting sets, and finishing the night: whoever plays in it, and
+// the admin. Mirrors current_player_can_score_night() in Postgres.
+export function canScoreNight(night, player) {
+  if (!player) return false
+  return isAdmin(player) || night.playerIds.has(player.id)
+}

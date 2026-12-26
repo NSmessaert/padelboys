@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import ConfirmButton from './ConfirmButton.jsx'
 import PlayerChip from './PlayerChip.jsx'
 import SetEntry, { useSetEntry } from './SetEntry.jsx'
-import { canDeleteSet, canManageNight, formatNightWhen, joinedPlayers, teamNames } from '../lib/nights.js'
+import { canDeleteSet, canManageNight, canScoreNight, formatNightWhen, joinedPlayers, teamNames } from '../lib/nights.js'
 
 // Not night.sets.length: deleting a non-last set must not reissue an
 // already-used set_index, which would collide with the unique constraint.
@@ -38,10 +38,6 @@ function Wizard({ night, players, allNights, isAdmin, onLogSet, onDeleteSet, onF
   }
 
   async function handleFinish() {
-    if (night.sets.length === 0) {
-      setMessage('LOG AT LEAST 1 SET FIRST!')
-      return
-    }
     await onFinishNight(night.id)
     onClose()
   }
@@ -72,7 +68,11 @@ function Wizard({ night, players, allNights, isAdmin, onLogSet, onDeleteSet, onF
         <SetEntry entry={entry} players={roster} />
         <button className="shuf" onClick={handleSave}>SAVE SET</button>
         <div className="wizrow">
-          <button className="shuf ghost" onClick={handleFinish}>FINISH NIGHT</button>
+          {night.sets.length === 0 ? (
+            <button className="shuf ghost" onClick={() => setMessage('LOG AT LEAST 1 SET FIRST!')}>FINISH NIGHT</button>
+          ) : (
+            <ConfirmButton className="shuf ghost" label="FINISH NIGHT" confirm="FINISH" onConfirm={handleFinish} />
+          )}
         </div>
         <div id="logMsg">{message}</div>
       </div>
@@ -84,7 +84,7 @@ export default function Log({ nights, allNights, players, me, isAdmin, onLogSet,
   const [openNightId, setOpenNightId] = useState(null)
   const openNight = nights.find((n) => n.id === openNightId) ?? null
 
-  if (openNight) {
+  if (openNight && canScoreNight(openNight, me)) {
     return (
       <Wizard
         night={openNight}
@@ -121,9 +121,13 @@ export default function Log({ nights, allNights, players, me, isAdmin, onLogSet,
                   <PlayerChip key={p.id} player={p} />
                 ))}
               </div>
-              <button className="joinbtn" onClick={() => setOpenNightId(night.id)}>
-                LOG SCORES
-              </button>
+              {canScoreNight(night, me) ? (
+                <button className="joinbtn" onClick={() => setOpenNightId(night.id)}>
+                  LOG SCORES
+                </button>
+              ) : (
+                <div className="note">only these players can log the scores</div>
+              )}
               {canManageNight(night, me) && (
                 <div className="loggedset">
                   <span>{night.created_by === me?.id ? 'YOUR GAME' : 'ADMIN'}</span>
