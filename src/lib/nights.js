@@ -52,14 +52,14 @@ export function soonestNight(nights) {
 }
 
 // A night keeps status 'upcoming' until explicitly finished; once its date
-// has passed it's "pending" — waiting for a scorekeeper in the log tab —
+// has passed it's "pending" — waiting for a scorekeeper in the matches tab —
 // rather than shown as a future night to plan around.
 export function isPendingNight(night, now = new Date()) {
   return night.status !== 'finished' && new Date(night.starts_at) < now
 }
 
 // A pending night that was really played: one that never got its players has
-// nothing to score, so it just drops off the log tab.
+// nothing to score, so it isn't shown there.
 export function isNightToScore(night, now = new Date()) {
   return isPendingNight(night, now) && (isReady(night.playerIds.size) || night.sets.length > 0)
 }

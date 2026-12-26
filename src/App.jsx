@@ -7,7 +7,7 @@ import Onboarding from './components/Onboarding.jsx'
 import Account from './components/Account.jsx'
 import NextGame from './components/NextGame.jsx'
 import Matches from './components/Matches.jsx'
-import Log from './components/Log.jsx'
+import Scores from './components/Scores.jsx'
 import Ranking from './components/Ranking.jsx'
 import Stats from './components/Stats.jsx'
 import UpdateToast from './components/UpdateToast.jsx'
@@ -15,7 +15,7 @@ import { supabase } from './lib/supabaseClient.js'
 import { bookingForNight, isBookedNight } from './lib/booking.js'
 import { hasSeenOnboarding, markOnboardingSeen } from './lib/identity.js'
 import { unsubscribeFromPush } from './lib/push.js'
-import { isAdmin, isNightToScore, isUpcomingNight, soonestNight } from './lib/nights.js'
+import { canScoreNight, isAdmin, isNightToScore, isUpcomingNight, soonestNight } from './lib/nights.js'
 import {
   NOTHING_BROUGHT,
   addJoin,
@@ -558,37 +558,37 @@ export default function App() {
       </>
     ),
     matches: (
-      <Matches
-        nights={sortedNights}
-        history={history}
-        players={roster}
-        me={me}
-        isAdmin={admin}
-        onJoin={handleJoin}
-        onLeave={handleLeave}
-        onPlan={handlePlan}
-        onDeleteNight={handleDeleteNight}
-        onAddHistory={handleAddHistory}
-        onEditTime={handleEditTime}
-        onToggleBringing={handleToggleBringing}
-        bookings={bookings}
-        availability={availability}
-        onBook={handleBook}
-        onCancelBooking={handleCancelBooking}
-      />
-    ),
-    log: (
-      <Log
-        nights={nightsToScore}
-        allNights={nights}
-        players={roster}
-        me={me}
-        isAdmin={admin}
-        onLogSet={handleLogSet}
-        onDeleteSet={handleDeleteSet}
-        onFinishNight={handleFinishNight}
-        onDeleteNight={handleDeleteNight}
-      />
+      <>
+        <Scores
+          nights={nightsToScore}
+          allNights={nights}
+          players={roster}
+          me={me}
+          isAdmin={admin}
+          onLogSet={handleLogSet}
+          onDeleteSet={handleDeleteSet}
+          onFinishNight={handleFinishNight}
+          onDeleteNight={handleDeleteNight}
+        />
+        <Matches
+          nights={sortedNights}
+          history={history}
+          players={roster}
+          me={me}
+          isAdmin={admin}
+          onJoin={handleJoin}
+          onLeave={handleLeave}
+          onPlan={handlePlan}
+          onDeleteNight={handleDeleteNight}
+          onAddHistory={handleAddHistory}
+          onEditTime={handleEditTime}
+          onToggleBringing={handleToggleBringing}
+          bookings={bookings}
+          availability={availability}
+          onBook={handleBook}
+          onCancelBooking={handleCancelBooking}
+        />
+      </>
     ),
     stats:
       finishedSets.length > 0 ? (
@@ -638,7 +638,11 @@ export default function App() {
             </div>
           ))}
         {updateAvailable && <UpdateToast onRefresh={() => window.location.reload()} />}
-        <BottomNav active={view} onChange={handleNavChange} />
+        <BottomNav
+          active={view}
+          badges={{ matches: nightsToScore.filter((n) => canScoreNight(n, me)).length }}
+          onChange={handleNavChange}
+        />
       </div>
     </>
   )
