@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import ConfirmButton from './ConfirmButton.jsx'
 import PlayerChip from './PlayerChip.jsx'
 import SetEntry, { useSetEntry } from './SetEntry.jsx'
-import { canDeleteSet, canManageNight, formatNightWhen, joinedPlayers, teamNames } from '../lib/nights.js'
+import { canDeleteSet, canManageNight, canScoreNight, formatNightWhen, joinedPlayers, teamNames } from '../lib/nights.js'
 
 // Not night.sets.length: deleting a non-last set must not reissue an
 // already-used set_index, which would collide with the unique constraint.
@@ -14,12 +14,11 @@ function Wizard({ night, players, allNights, isAdmin, onLogSet, onDeleteSet, onF
   const roster = joinedPlayers(night, players)
   const entry = useSetEntry()
   const [message, setMessage] = useState('')
-  const scheduled = night.schedule?.[night.sets.length]
   const deletable = isAdmin || canDeleteSet(night.id, allNights)
 
   useEffect(() => {
-    entry.reset(scheduled?.a, scheduled?.b)
-    // re-prefill whenever a set is saved/deleted (night.sets.length changes)
+    entry.reset()
+    // start empty again whenever a set is saved/deleted (night.sets.length changes)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [night.id, night.sets.length])
 
@@ -39,10 +38,6 @@ function Wizard({ night, players, allNights, isAdmin, onLogSet, onDeleteSet, onF
   }
 
   async function handleFinish() {
-    if (night.sets.length === 0) {
-      setMessage('LOG AT LEAST 1 SET FIRST!')
-      return
-    }
     await onFinishNight(night.id)
     onClose()
   }
@@ -70,14 +65,14 @@ function Wizard({ night, players, allNights, isAdmin, onLogSet, onDeleteSet, onF
             </div>
           ))}
         </div>
-        <SetEntry entry={entry} players={roster}>
-          <div className="note">
-            {scheduled ? '★ prefilled from the schedule — tap avatars to change' : '▲ extra set — pick the teams yourself'}
-          </div>
-        </SetEntry>
+        <SetEntry entry={entry} players={roster} />
         <button className="shuf" onClick={handleSave}>SAVE SET</button>
         <div className="wizrow">
-          <button className="shuf ghost" onClick={handleFinish}>FINISH NIGHT</button>
+          {night.sets.length === 0 ? (
+            <button className="shuf ghost" onClick={() => setMessage('LOG AT LEAST 1 SET FIRST!')}>FINISH NIGHT</button>
+          ) : (
+            <ConfirmButton className="shuf ghost" label="FINISH NIGHT" confirm="FINISH" onConfirm={handleFinish} />
+          )}
         </div>
         <div id="logMsg">{message}</div>
       </div>
@@ -89,7 +84,7 @@ export default function Log({ nights, allNights, players, me, isAdmin, onLogSet,
   const [openNightId, setOpenNightId] = useState(null)
   const openNight = nights.find((n) => n.id === openNightId) ?? null
 
-  if (openNight) {
+  if (openNight && canScoreNight(openNight, me)) {
     return (
       <Wizard
         night={openNight}
@@ -126,9 +121,11 @@ export default function Log({ nights, allNights, players, me, isAdmin, onLogSet,
                   <PlayerChip key={p.id} player={p} />
                 ))}
               </div>
-              <button className="joinbtn" onClick={() => setOpenNightId(night.id)}>
-                LOG SCORES
-              </button>
+              {canScoreNight(night, me) && (
+                <button className="joinbtn" onClick={() => setOpenNightId(night.id)}>
+                  LOG SCORES
+                </button>
+              )}
               {canManageNight(night, me) && (
                 <div className="loggedset">
                   <span>{night.created_by === me?.id ? 'YOUR GAME' : 'ADMIN'}</span>

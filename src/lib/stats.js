@@ -1,4 +1,4 @@
-import { DEFAULT_ELO, applySetToRatings, kFactorForSet, kFactorsByNight } from './schedule.js'
+import { DEFAULT_ELO, applySetToRatings, kFactorForSet, kFactorsByNight } from './ratings.js'
 import { formatNightWhen, playerName } from './nights.js'
 
 export const DUO_MIN_SETS = 3

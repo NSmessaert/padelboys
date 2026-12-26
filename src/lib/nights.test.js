@@ -4,6 +4,7 @@ import {
   NIGHT_CAP,
   canDeleteSet,
   canManageNight,
+  canScoreNight,
   formatMovedFrom,
   formatNightWhen,
   isFull,
@@ -141,6 +142,20 @@ describe('canManageNight', () => {
 
   it('is false when nobody is signed in', () => {
     expect(canManageNight(upcoming, null)).toBe(false)
+  })
+})
+
+describe('canScoreNight', () => {
+  const night = { playerIds: new Set(['a', 'b']) }
+
+  it('is for whoever plays in it, and the admin', () => {
+    expect(canScoreNight(night, { id: 'a' })).toBe(true)
+    expect(canScoreNight(night, { id: 'z', is_admin: true })).toBe(true)
+  })
+
+  it('is not for other players or without a player', () => {
+    expect(canScoreNight(night, { id: 'z' })).toBe(false)
+    expect(canScoreNight(night, null)).toBe(false)
   })
 })
 

@@ -7,7 +7,6 @@ const row = {
   ends_at: '2026-12-30T19:00:00Z',
   status: 'upcoming',
   created_by: 'a',
-  schedule: [{ a: ['a', 'b'], b: ['c', 'd'] }],
   night_players: [{ player_id: 'a', brings_balls: true, brings_drinks: false }],
   sets: [
     { id: 's2', night_id: 'n1', set_index: 1 },
@@ -25,7 +24,7 @@ describe('toNight', () => {
 
   it('copes with a bare row, as realtime inserts deliver it', () => {
     const night = toNight({ id: 'n2', starts_at: row.starts_at, status: 'upcoming' })
-    expect(night).toMatchObject({ court_booked: false, moved_from_start: null, schedule: null, sets: [] })
+    expect(night).toMatchObject({ court_booked: false, moved_from_start: null, sets: [] })
     expect(night.playerIds.size).toBe(0)
   })
 })
@@ -33,20 +32,19 @@ describe('toNight', () => {
 describe('a realtime update of a night', () => {
   it('replaces its columns and keeps its players and sets', () => {
     const before = toNight(row)
-    const [after] = patchNight([before], 'n1', nightFields({ ...row, court_booked: true, schedule: null }))
-    expect(after).toMatchObject({ court_booked: true, schedule: null })
+    const [after] = patchNight([before], 'n1', nightFields({ ...row, court_booked: true }))
+    expect(after).toMatchObject({ court_booked: true })
     expect(after.playerIds).toBe(before.playerIds)
     expect(after.sets).toBe(before.sets)
   })
 })
 
 describe('joining and leaving', () => {
-  it('clears the schedule and leaves the previous state alone', () => {
+  it('updates the players and leaves the previous state alone', () => {
     const nights = [toNight(row)]
     const [joined] = addJoin(nights, 'n1', 'b')
     expect([...joined.playerIds]).toEqual(['a', 'b'])
     expect(joined.bringing.get('b')).toEqual({ balls: false, drinks: false })
-    expect(joined.schedule).toBeNull()
     expect(nights[0].playerIds.size).toBe(1)
 
     const [left] = removeJoin([joined], 'n1', 'a')

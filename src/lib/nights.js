@@ -1,8 +1,7 @@
 import { formatDay, formatTimeRange } from './dates.js'
 
 // A night is one court: exactly four players, and the database caps joins at
-// four too (see night_cap_four_planner_controls.sql). schedule.js can still
-// rotate five or six through a bench, but no night reaches that any more.
+// four too (see night_cap_four_planner_controls.sql).
 export const MIN_NIGHT_PLAYERS = 4
 export const NIGHT_CAP = 4
 
@@ -90,4 +89,11 @@ export function canManageNight(night, player) {
   if (!player) return false
   if (isAdmin(player)) return true
   return night.created_by != null && night.created_by === player.id && night.status !== 'finished'
+}
+
+// Logging and deleting sets, and finishing the night: whoever plays in it, and
+// the admin. Mirrors current_player_can_score_night() in Postgres.
+export function canScoreNight(night, player) {
+  if (!player) return false
+  return isAdmin(player) || night.playerIds.has(player.id)
 }

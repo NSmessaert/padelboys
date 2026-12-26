@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Avatar from './Avatar.jsx'
-import { isValidScore } from '../lib/schedule.js'
+import { isValidScore } from '../lib/ratings.js'
 
 // Tapping a third player drops the one picked first; players on the other
 // team can't be picked.
@@ -26,9 +26,9 @@ export function useSetEntry() {
     step: (team, delta) =>
       setScore((prev) => prev.map((s, i) => (i === team ? Math.min(7, Math.max(0, s + delta)) : s))),
     clearScore: () => setScore([0, 0]),
-    reset: (a = [], b = []) => {
-      setTeamA(a)
-      setTeamB(b)
+    reset: () => {
+      setTeamA([])
+      setTeamB([])
       setScore([0, 0])
     },
     // What still stops this set from being saved, or null.
@@ -72,13 +72,11 @@ function Stepper({ value, onStep }) {
   )
 }
 
-// `children` goes between the teams and the score.
-export default function SetEntry({ entry, players, children }) {
+export default function SetEntry({ entry, players }) {
   return (
     <>
       <TeamPicker label="TEAM A" players={players} picked={entry.teamA} other={entry.teamB} onToggle={entry.toggleA} />
       <TeamPicker label="TEAM B" players={players} picked={entry.teamB} other={entry.teamA} onToggle={entry.toggleB} />
-      {children}
       <div className="hint" style={{ marginTop: '10px' }}>SET SCORE:</div>
       <div className="setrow">
         <span className="setlbl p2">SCORE</span>
