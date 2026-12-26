@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { bookAction, bookableFrom, formatDay, isBookableYet, slotAvailability } from '../lib/booking.js'
+import { AUTO_BOOK_PLAYERS, bookAction, bookableFrom, formatDay, isBookableYet, slotAvailability } from '../lib/booking.js'
 
 // The Cronos court for one night: its booking status for everyone, and the
-// BOOK / CANCEL controls for players with booking rights. Booking itself is
+// BOOK / CANCEL controls for players with booking rights. A full game requests
+// its court by itself; BOOK NOW does it before that. Booking itself is
 // done by the admin's booking agent; this only records the request and shows
 // what the agent reported back.
 export default function CourtBooking({ night, booking, me, availability, onBook, onCancelBooking }) {
@@ -35,6 +36,11 @@ export default function CourtBooking({ night, booking, me, availability, onBook,
           {booking?.status === 'failed' ? 'TRY AGAIN' : 'BOOK'}
         </button>
       )}
+      {canBook && action === 'early' && (
+        <button type="button" className="calbtn" disabled={busy} onClick={() => run(() => onBook(night.id))}>
+          {booking?.status === 'failed' ? 'TRY AGAIN' : 'BOOK NOW'}
+        </button>
+      )}
       {canBook && ['requested', 'queued', 'booked'].includes(booking?.status) && action !== 'past' && (
         <button type="button" className="xdel" disabled={busy} onClick={() => run(() => onCancelBooking(booking.id))}>
           {booking.status === 'booked' ? 'CANCEL COURT' : 'CANCEL'}
@@ -63,7 +69,9 @@ function describe(booking, night, availability, now) {
       break
   }
 
-  if (night.playerIds.size < 4) return { label: 'COURT: NOT BOOKED', note: 'booked once 4 players are in' }
+  if (night.playerIds.size < AUTO_BOOK_PLAYERS) {
+    return { label: 'COURT: NOT BOOKED', note: `books itself at ${AUTO_BOOK_PLAYERS} players` }
+  }
   if (!isBookableYet(night.starts_at, now)) {
     return { label: 'COURT: NOT BOOKED', note: `bookable from ${formatDay(bookableFrom(night.starts_at))}` }
   }
