@@ -1,9 +1,12 @@
 // Invoked by a Postgres trigger right after a player joins a game night.
 // Pushes to every subscribed device except the joiner's own. When one spot is
 // left, whoever isn't in the game yet hears that instead of who joined.
+//
+// In a vote everyone says yes to several times, so there only the last spot
+// and the time that wins are worth a push.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { sendWebPush } from '../_shared/push.ts'
-import { formatNightWhen } from '../_shared/format.ts'
+import { formatDayInBrussels, formatNightWhen, formatRangeInBrussels } from '../_shared/format.ts'
 
 const NIGHT_CAP = 4
 
@@ -20,7 +23,7 @@ Deno.serve(async (req) => {
 
   const { data: night, error: nightError } = await supabase
     .from('game_nights')
-    .select('starts_at, court_booked, night_players(player_id)')
+    .select('starts_at, court_booked, vote_id, night_players(player_id, players(name)), court_bookings(status, auto)')
     .eq('id', nightId)
     .single()
   if (nightError || !night) {
@@ -57,12 +60,30 @@ Deno.serve(async (req) => {
     body: night.court_booked ? `${when} · COURT BOOKED` : when,
     url: '/',
   }
+  const names = night.night_players.flatMap((np) => np.players).map((p) => p.name)
+  const gameOn = {
+    title: `GAME ON: ${formatDayInBrussels(night.starts_at)}, ${formatRangeInBrussels(night.starts_at, null)}`,
+    body: `With ${names.slice(0, -1).join(', ')} and ${names.at(-1)}.`,
+    url: '/',
+  }
   const oneLeft = joinedIds.size === NIGHT_CAP - 1
+  // Booked by hand before it was full: the vote is over and this is a normal
+  // game. (At 4 players the automatic request is what decides the vote.)
+  const bookedEarly =
+    night.court_booked || night.court_bookings.some((b) => !b.auto && ['requested', 'queued'].includes(b.status))
+  const voting = night.vote_id !== null && !bookedEarly
+
+  function payloadFor(playerId: string) {
+    if (voting && joinedIds.size >= NIGHT_CAP) return gameOn
+    if (oneLeft && !joinedIds.has(playerId)) return lastSpot
+    return voting ? null : joined
+  }
 
   const expiredIds: string[] = []
   await Promise.all(
     (subs ?? []).map(async (sub) => {
-      const payload = oneLeft && !joinedIds.has(sub.player_id) ? lastSpot : joined
+      const payload = payloadFor(sub.player_id)
+      if (!payload) return
       const result = await sendWebPush(sub, payload)
       if (result.expired) expiredIds.push(sub.id)
     }),

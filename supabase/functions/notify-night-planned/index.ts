@@ -1,13 +1,14 @@
-// Invoked by a Postgres trigger right after a game night is inserted. Pushes
-// to every subscribed device except the planner's own.
+// Invoked by a Postgres trigger right after a game night is inserted, with its
+// nightId, or by propose_times() with the voteId of several times to pick from.
+// Pushes to every subscribed device except the planner's own.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { sendWebPush } from '../_shared/push.ts'
 import { formatDayInBrussels, formatRangeInBrussels } from '../_shared/format.ts'
 
 Deno.serve(async (req) => {
-  const { nightId, plannerId } = await req.json()
-  if (!nightId || !plannerId) {
-    return new Response('nightId and plannerId are required', { status: 400 })
+  const { nightId, voteId, plannerId } = await req.json()
+  if ((!nightId && !voteId) || !plannerId) {
+    return new Response('nightId or voteId, and plannerId are required', { status: 400 })
   }
 
   const supabase = createClient(
@@ -15,12 +16,12 @@ Deno.serve(async (req) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   )
 
-  const { data: night, error: nightError } = await supabase
+  const { data: nights, error: nightError } = await supabase
     .from('game_nights')
     .select('starts_at')
-    .eq('id', nightId)
-    .single()
-  if (nightError || !night) {
+    .eq(voteId ? 'vote_id' : 'id', voteId ?? nightId)
+    .order('starts_at')
+  if (nightError || !nights?.length) {
     return new Response('night not found', { status: 404 })
   }
 
@@ -35,11 +36,19 @@ Deno.serve(async (req) => {
     return new Response('failed to load subscriptions', { status: 500 })
   }
 
-  const payload = {
-    title: `PADEL ON ${formatDayInBrussels(night.starts_at)}, ${formatRangeInBrussels(night.starts_at, null)}?`,
-    body: `${planner?.name ?? 'Someone'} is in. Are you?`,
-    url: '/',
+  const name = planner?.name ?? 'Someone'
+  const day = formatDayInBrussels(nights[0].starts_at)
+  const oneDay = nights.every((n) => formatDayInBrussels(n.starts_at) === day)
+  let title = `PADEL ON ${day}, ${formatRangeInBrussels(nights[0].starts_at, null)}?`
+  let body = `${name} is in. Are you?`
+  if (voteId && oneDay) {
+    title = `PADEL ON ${day}?`
+    body = `${name} proposed ${nights.length} times. Choose the ones you can make.`
+  } else if (voteId) {
+    title = 'PADEL: MULTIPLE DAYS PLANNED'
+    body = `${name} proposed ${nights.length} times. Take a look and choose the ones you can make.`
   }
+  const payload = { title, body, url: '/' }
 
   const expiredIds: string[] = []
   await Promise.all(

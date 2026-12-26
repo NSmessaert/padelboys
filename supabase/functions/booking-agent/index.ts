@@ -193,12 +193,15 @@ async function saveAvailability(supabase: SupabaseClient, body: Record<string, u
 // Planned games whose slot no court can hold any more: push to their players
 // once, and clear the note when a court frees up again. Games with a booking
 // request in flight are left to the agent, which reports BOOKING FAILED itself.
+// The times of a vote are skipped: there are others to pick from, and the app
+// shows which ones still have a court.
 async function noticeTakenSlots(supabase: SupabaseClient, days: SnapshotDay[]): Promise<number> {
   const { data: nights, error } = await supabase
     .from('game_nights')
     .select('id, starts_at, ends_at, slot_taken_notified')
     .eq('status', 'upcoming')
     .eq('court_booked', false)
+    .is('vote_id', null)
     .gt('starts_at', new Date().toISOString())
   if (error) throw error
   if (!nights?.length) return 0

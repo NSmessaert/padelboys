@@ -28,6 +28,7 @@ export function nightFields(row) {
     moved_from_start: row.moved_from_start ?? null,
     moved_from_end: row.moved_from_end ?? null,
     created_by: row.created_by ?? null,
+    vote_id: row.vote_id ?? null,
   }
 }
 

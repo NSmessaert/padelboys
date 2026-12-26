@@ -40,6 +40,10 @@ Every player is a Supabase Auth user. The roster is whoever has signed up, and t
 
 On iPhone, sign in from the installed home-screen app itself, and check the whole flow on a real phone after deploying. iOS sometimes handles OAuth redirects in home-screen apps differently from Safari.
 
+## Voting on a time
+
+A game can also start as a question with 2 to 5 possible times (`propose_times()`). Every time is an ordinary `game_nights` row; the rows of one vote share a `vote_id`. The first time with a court request wins, which happens by itself at 4 players. As long as it has one, the other times are hidden and closed; when the booking fails or is cancelled, they are back.
+
 ## Court booking (Cronos)
 
 A game requests its court by itself as soon as 4 players have joined. Players with booking rights (the admin, plus whoever the admin allows under the account tab) can tap **BOOK NOW** to book it before that. The app never talks to Cronos itself: a booking agent on the admin's own machine, with the admin's own Cronos sign-in, picks requests up and reports the outcome. The agent lives outside this repo.
