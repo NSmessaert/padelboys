@@ -50,7 +50,7 @@ export default function App() {
   const [justPlannedId, setJustPlannedId] = useState(null)
   const [players, setPlayers] = useState([])
   const [nights, setNights] = useState([])
-  // Cronos court bookings (one row per BOOK) and the booking agent's latest
+  // Court bookings (one row per BOOK) and the booking agent's latest
   // snapshot of when a court is free. Both are only readable once let in.
   const [bookings, setBookings] = useState([])
   const [availability, setAvailability] = useState(null)

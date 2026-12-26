@@ -69,7 +69,7 @@ begin
     end if;
   end if;
 
-  -- Cronos bookings start on the hour or half hour and last at most 120
+  -- Court bookings start on the hour or half hour and last at most 120
   -- minutes; a night without an end time, or a longer one, books 2 hours.
   if extract(minute from n.starts_at at time zone 'Europe/Brussels')::int not in (0, 30)
      or extract(second from n.starts_at)::int <> 0 then

@@ -1,7 +1,7 @@
 import { AUTO_BOOK_PLAYERS, bookAction, bookableFrom } from '../lib/booking.js'
 import { formatDay } from '../lib/dates.js'
 
-// The Cronos court for a time that has none yet (once it's booked, the game
+// The court for a time that has none yet (once it's booked, the game
 // gets a BookedCard instead): the booking status for everyone, and BOOK /
 // CANCEL for players with booking rights once there is something to do. A full
 // time requests its court by itself; booking it earlier is in the ... menu.

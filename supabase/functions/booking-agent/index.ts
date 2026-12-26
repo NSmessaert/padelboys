@@ -1,22 +1,28 @@
 // The booking agent's only door into the app. The agent runs on the admin's
-// own machine with the admin's Cronos sign-in; it never gets a database key.
+// own machine with the admin's sign-in to the external booking tool; it never
+// gets a database key.
 // It authenticates with AGENT_SECRET (a Supabase function secret) and can do
-// exactly three things:
+// exactly four things:
 //
 //   { "action": "tasks" }
 //       booking requests that need work: requested, queued, cancel_requested
 //   { "action": "report", "id": "...", "from": "requested", "status": "booked",
-//     "court": 1, "cronos_booking_id": 14600, "message": "..." }
+//     "court": 1, "external_booking_id": 14600, "message": "..." }
 //       the outcome for one request. `from` is the status the agent acted on;
 //       if a player changed the row in the meantime (e.g. cancelled while the
 //       agent was booking), nothing is written and the reply says so, so the
-//       agent can undo what it did at Cronos.
+//       agent can undo what it did in the booking tool.
 //   { "action": "availability", "options": [ ... ], "days": [ ... ] }
 //       when a court is free, as the agent's booking script computes it:
 //       options = possible match starts, days = which courts are free per half
 //       hour.
 //       Also tells the players of a planned game, once, when no court is
 //       free for its slot any more.
+//   { "action": "signed_out" }
+//       the sign-in to the booking tool has expired, so nothing can be
+//       booked: push to the admin. The agent sends this once per expiry, and
+//       again only when `notified` in the reply is 0 because no push got
+//       through.
 //
 // Deploy without Supabase's JWT check (the agent has no Supabase login):
 //   npx supabase functions deploy booking-agent --no-verify-jwt
@@ -45,15 +51,16 @@ function sameSecret(a: string, b: string): boolean {
 }
 
 // Push is loaded lazily and never allowed to fail a report: a misconfigured
-// VAPID secret should cost a notification, not a booking.
-async function pushToPlayers(supabase: SupabaseClient, playerIds: string[], payload: PushPayload) {
-  if (playerIds.length === 0) return
+// VAPID secret should cost a notification, not a booking. Returns how many
+// devices it reached.
+async function pushToPlayers(supabase: SupabaseClient, playerIds: string[], payload: PushPayload): Promise<number> {
+  if (playerIds.length === 0) return 0
   let sendWebPush: typeof import('../_shared/push.ts').sendWebPush
   try {
     ;({ sendWebPush } = await import('../_shared/push.ts'))
   } catch (err) {
     console.error('push is not configured, skipping notification', err)
-    return
+    return 0
   }
   const { data: subs, error } = await supabase
     .from('push_subscriptions')
@@ -61,16 +68,19 @@ async function pushToPlayers(supabase: SupabaseClient, playerIds: string[], payl
     .in('player_id', playerIds)
   if (error) {
     console.error('failed to load subscriptions', error)
-    return
+    return 0
   }
   const expired: string[] = []
+  let reached = 0
   await Promise.all(
     (subs ?? []).map(async (sub) => {
       const result = await sendWebPush(sub, payload)
+      if (result.ok) reached++
       if (result.expired) expired.push(sub.id)
     }),
   )
   if (expired.length > 0) await supabase.from('push_subscriptions').delete().in('id', expired)
+  return reached
 }
 
 async function joinedPlayerIds(supabase: SupabaseClient, nightId: string | null): Promise<string[]> {
@@ -90,16 +100,16 @@ async function report(supabase: SupabaseClient, body: Record<string, unknown>) {
     return json({ error: `can't go from ${from} to ${status}` }, 400)
   }
   const court = body.court == null ? null : Number(body.court)
-  const cronosId = body.cronos_booking_id == null ? null : Number(body.cronos_booking_id)
-  if (status === 'booked' && (![1, 2].includes(court as number) || !Number.isInteger(cronosId))) {
-    return json({ error: 'a booked court needs court (1 or 2) and cronos_booking_id' }, 400)
+  const externalId = body.external_booking_id == null ? null : Number(body.external_booking_id)
+  if (status === 'booked' && (![1, 2].includes(court as number) || !Number.isInteger(externalId))) {
+    return json({ error: 'a booked court needs court (1 or 2) and external_booking_id' }, 400)
   }
   const message = typeof body.message === 'string' ? body.message.slice(0, 200) : null
 
   const update: Record<string, unknown> = { status, message, updated_at: new Date().toISOString() }
   if (status === 'booked') {
     update.court = court
-    update.cronos_booking_id = cronosId
+    update.external_booking_id = externalId
   }
 
   // Only write if nobody changed the row since the agent fetched it.
@@ -233,6 +243,15 @@ async function noticeTakenSlots(supabase: SupabaseClient, days: SnapshotDay[]): 
   return newlyTaken
 }
 
+async function signedOut(supabase: SupabaseClient) {
+  const notified = await pushToPlayers(supabase, await adminIds(supabase), {
+    title: 'BOOKING SIGN-IN EXPIRED',
+    body: 'No courts can be booked until you sign in again on your laptop.',
+    url: '/',
+  })
+  return json({ ok: true, notified })
+}
+
 Deno.serve(async (req) => {
   try {
     return await handle(req)
@@ -262,7 +281,7 @@ async function handle(req: Request): Promise<Response> {
     case 'tasks': {
       const { data, error } = await supabase
         .from('court_bookings')
-        .select('id, status, starts_at, ends_at, court, cronos_booking_id, requested_at')
+        .select('id, status, starts_at, ends_at, court, external_booking_id, requested_at')
         .in('status', ['requested', 'queued', 'cancel_requested'])
         .order('requested_at')
       if (error) {
@@ -275,6 +294,8 @@ async function handle(req: Request): Promise<Response> {
       return report(supabase, body)
     case 'availability':
       return saveAvailability(supabase, body)
+    case 'signed_out':
+      return signedOut(supabase)
     default:
       return json({ error: 'unknown action' }, 400)
   }

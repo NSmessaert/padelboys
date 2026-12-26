@@ -31,9 +31,8 @@ function firstPlannableDay(now) {
 }
 
 // Plan a game: pick a day in the calendar, tap a start time on the strip of
-// free courts, pick a length, plan. Every game is at Cronos. With
-// several times added, the group chooses which ones they can make. The parent
-// shows the new game once it's planned.
+// free courts, pick a length, plan. With several times added, the group chooses
+// which ones they can make. The parent shows the new game once it's planned.
 export default function PlanGame({ nights, bookings, availability, onPlan }) {
   const now = new Date()
   const today = startOfDay(now)

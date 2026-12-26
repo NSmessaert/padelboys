@@ -178,7 +178,7 @@ function BookingRights({ roster, onSetCanBook }) {
     <section>
       <h2 className="p2">COURT BOOKING</h2>
       <div className="box">
-        <div className="note" style={{ marginTop: 0, marginBottom: 10 }}>who may book cronos courts (in your name)</div>
+        <div className="note" style={{ marginTop: 0, marginBottom: 10 }}>who may book courts (in your name)</div>
         {roster
           .filter((p) => !p.is_admin)
           .map((p) => (

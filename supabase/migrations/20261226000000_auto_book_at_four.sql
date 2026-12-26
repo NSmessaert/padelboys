@@ -28,7 +28,7 @@ begin
     raise exception 'that night has already started' using errcode = '22023';
   end if;
 
-  -- Cronos bookings start on the hour or half hour and last at most 120
+  -- Court bookings start on the hour or half hour and last at most 120
   -- minutes; a night without an end time, or a longer one, books 2 hours.
   if extract(minute from n.starts_at at time zone 'Europe/Brussels')::int not in (0, 30)
      or extract(second from n.starts_at)::int <> 0 then
@@ -120,7 +120,7 @@ create trigger night_moved_books_court
 
 -- Somebody left before the court was booked: take the automatic request back.
 -- If the agent is booking it at this very moment, its report is refused and it
--- undoes the booking at Cronos.
+-- undoes the booking.
 create function withdraw_auto_booking_on_leave() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
