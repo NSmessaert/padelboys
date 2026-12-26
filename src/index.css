@@ -152,6 +152,22 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .calbtn:active{border-color:var(--orange)}
 .bookmsg{margin-top:10px;font-size:18px;color:var(--orange);min-height:20px}
 
+/* ---------- vote on a time ---------- */
+.shuf.addtime{margin-bottom:14px;font-size:9px}
+.shuf.ghost:disabled{background:var(--ink);opacity:.6}
+.picked{margin-bottom:16px}
+.picked .p2{font-size:8px;color:var(--cream)}
+.votetime{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;
+  border-top:var(--px) dashed var(--court);padding:10px 0}
+.votetime .t{font-size:8px;color:var(--cream)}
+.votetime .sub{font-size:16px;color:var(--free)}
+.votetime .sub.bad{color:var(--pink)}
+.votetime .who{display:flex;gap:4px;align-items:center;min-height:32px;margin-top:4px}
+.votetime .n{font-size:8px;color:var(--lav);margin-left:6px}
+.votetime .n.hot{color:var(--sun)}
+.votetime .acts{display:flex;flex-direction:column;gap:8px}
+.joinbtn.yes{background:var(--free)}
+
 /* ---------- calendar picker ---------- */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px}
 .cal button{font-family:'Press Start 2P',monospace;font-size:7px;padding:8px 0;line-height:1.7;

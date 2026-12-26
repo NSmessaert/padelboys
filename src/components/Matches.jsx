@@ -3,6 +3,8 @@ import PlayerChip from './PlayerChip.jsx'
 import NightExtras from './NightExtras.jsx'
 import ConfirmButton from './ConfirmButton.jsx'
 import CourtBooking from './CourtBooking.jsx'
+import MoreMenu from './MoreMenu.jsx'
+import Votes from './Votes.jsx'
 import SlotPicker, { GameStrip, pickedSlot } from './SlotPicker.jsx'
 import { bookingForNight, dayCells, hasLiveBooking, isBookedNight, minutesBetween, slotFreeCourts } from '../lib/booking.js'
 import { formatDay, startOfDay, timeKey } from '../lib/dates.js'
@@ -91,39 +93,6 @@ function EditTime({ night, availability, onEditTime, onClose }) {
       </div>
       <div className="note">{message}</div>
     </div>
-  )
-}
-
-// The ... menu: a row of rarely used actions that opens under the card.
-// Actions with `confirm` need a second tap ("SURE? ...") before they run.
-function MoreMenu({ actions }) {
-  const [open, setOpen] = useState(false)
-  if (actions.length === 0) return null
-
-  function run(action) {
-    setOpen(false)
-    action.onClick()
-  }
-
-  return (
-    <>
-      {open && (
-        <div className="morerow">
-          {actions.map((a) =>
-            a.confirm ? (
-              <ConfirmButton key={a.label} label={a.label} confirm={a.confirm} onConfirm={() => run(a)} />
-            ) : (
-              <button key={a.label} type="button" className="xdel" onClick={() => run(a)}>
-                {a.label}
-              </button>
-            ),
-          )}
-        </div>
-      )}
-      <button type="button" className={`calbtn more ${open ? 'open' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? 'X' : '...'}
-      </button>
-    </>
   )
 }
 
@@ -236,7 +205,7 @@ function BookedCard({ night, players, me, booking, onJoin, onLeave, onDeleteNigh
   )
 }
 
-export default function Matches({ nights, history, players, me, isAdmin, bookings = [], availability = null, plannedNightId = null, onJoin, onLeave, onDeleteNight, onAddHistory, onEditTime, onToggleBringing, onBook, onCancelBooking }) {
+export default function Matches({ nights, votes, history, players, me, isAdmin, bookings = [], availability = null, justPlannedId = null, onJoin, onLeave, onDeleteNight, onAddHistory, onEditTime, onToggleBringing, onBook, onCancelBooking }) {
   if (!me) return null
 
   const withBooking = nights.map((night) => ({ night, booking: bookingForNight(bookings, night.id) }))
@@ -255,13 +224,26 @@ export default function Matches({ nights, history, players, me, isAdmin, booking
         )}
       </section>
 
+      <Votes
+        votes={votes}
+        justPlannedId={justPlannedId}
+        bookings={bookings}
+        availability={availability}
+        players={players}
+        me={me}
+        onJoin={onJoin}
+        onLeave={onLeave}
+        onBook={onBook}
+        onDeleteNight={onDeleteNight}
+      />
+
       <section>
         <h2 className="p2">PLANNED</h2>
         {planned.length === 0 ? (
           <div className="note">nothing planned yet: tap + to plan a game</div>
         ) : (
           planned.map(({ night, booking }) => (
-            <PlannedRow key={night.id} night={night} justPlanned={night.id === plannedNightId} booking={booking} {...shared} />
+            <PlannedRow key={night.id} night={night} justPlanned={night.id === justPlannedId} booking={booking} {...shared} />
           ))
         )}
       </section>

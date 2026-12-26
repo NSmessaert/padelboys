@@ -14,6 +14,8 @@ import {
   snapshotAge,
 } from '../lib/booking.js'
 import { addMinutes, dateKey, formatDay, startOfDay } from '../lib/dates.js'
+import { formatNightWhen } from '../lib/nights.js'
+import { MAX_VOTE_TIMES, MIN_VOTE_TIMES } from '../lib/votes.js'
 
 const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 
@@ -29,15 +31,18 @@ function firstPlannableDay(now) {
 }
 
 // Plan a game: pick a day in the calendar, tap a start time on the strip of
-// free courts, pick a length, plan. Every game is at Cronos. The parent shows
-// the new game once it's planned.
-export default function PlanGame({ nights, bookings, availability, onPlan }) {
+// free courts, pick a length, plan. Every game is at Cronos. Or
+// collect several times first and ask the group which ones they can make.
+// The parent shows the new game or vote once it's there.
+export default function PlanGame({ nights, bookings, availability, onPlan, onPropose }) {
   const now = new Date()
   const today = startOfDay(now)
   const weeks = useMemo(() => calendarWeeks(now), [dateKey(now)])
   const [day, setDay] = useState(() => firstPlannableDay(now))
   const [minutes, setMinutes] = useState(120)
   const [start, setStart] = useState(null)
+  // The times collected for a vote; empty while planning a single game.
+  const [times, setTimes] = useState([])
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -58,6 +63,39 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
     if (isBookedNight(n, bookingForNight(bookings, n.id))) entry.booked = true
     else entry.planned = true
     nightsByDay.set(key, entry)
+  }
+
+  const alreadyAdded = times.some((t) => +t.startsAt === +startsAt && +t.endsAt === +endsAt)
+
+  let addLabel = '+ ADD ANOTHER TIME'
+  if (times.length >= MAX_VOTE_TIMES) addLabel = `${MAX_VOTE_TIMES} TIMES IS THE MAX`
+  else if (alreadyAdded) addLabel = 'NOW PICK ANOTHER TIME'
+  else if (times.length > 0) addLabel = `+ ADD ${formatNightWhen(startsAt, endsAt)}`
+
+  function handleAdd() {
+    if (startsAt <= now) {
+      setMessage('★ THAT TIME HAS ALREADY PASSED')
+      return
+    }
+    setMessage('')
+    setTimes([...times, { startsAt, endsAt }].sort((a, b) => a.startsAt - b.startsAt))
+  }
+
+  function handleRemove(time) {
+    setMessage('')
+    setTimes(times.filter((t) => t !== time))
+  }
+
+  async function handlePropose() {
+    if (times.some((t) => t.startsAt <= now)) {
+      setMessage('★ ONE OF THOSE TIMES HAS ALREADY PASSED')
+      return
+    }
+    setSaving(true)
+    const ok = await onPropose(times)
+    setSaving(false)
+    if (ok) setTimes([])
+    setMessage(ok ? '' : 'FAILED TO ASK — TRY AGAIN')
   }
 
   async function handlePlan() {
@@ -121,7 +159,30 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
           onMinutes={setMinutes}
         />
 
-        <button className="shuf" onClick={handlePlan} disabled={saving}>PLAN GAME</button>
+        <button
+          className="shuf ghost addtime"
+          onClick={handleAdd}
+          disabled={saving || alreadyAdded || times.length >= MAX_VOTE_TIMES}
+        >
+          {addLabel}
+        </button>
+        {times.length === 0 ? (
+          <button className="shuf" onClick={handlePlan} disabled={saving}>PLAN GAME</button>
+        ) : (
+          <>
+            <div className="picked">
+              {times.map((t) => (
+                <div className="loggedset" key={`${+t.startsAt}-${+t.endsAt}`}>
+                  <span className="p2">{formatNightWhen(t.startsAt, t.endsAt)}</span>
+                  <button type="button" className="xdel" aria-label="remove this time" onClick={() => handleRemove(t)}>X</button>
+                </div>
+              ))}
+            </div>
+            <button className="shuf" onClick={handlePropose} disabled={saving || times.length < MIN_VOTE_TIMES}>
+              {times.length < MIN_VOTE_TIMES ? 'ASK WHO CAN' : `ASK WHO CAN (${times.length} TIMES)`}
+            </button>
+          </>
+        )}
         <div className="bookmsg">{message}</div>
       </div>
     </section>

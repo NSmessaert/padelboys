@@ -14,6 +14,7 @@ import Stats from './components/Stats.jsx'
 import UpdateToast from './components/UpdateToast.jsx'
 import { supabase } from './lib/supabaseClient.js'
 import { bookingForNight, isBookedNight } from './lib/booking.js'
+import { splitVotes } from './lib/votes.js'
 import { hasSeenOnboarding, markOnboardingSeen } from './lib/identity.js'
 import { unsubscribeFromPush } from './lib/push.js'
 import { canScoreNight, isAdmin, isNightToScore, isUpcomingNight, soonestNight } from './lib/nights.js'
@@ -45,8 +46,9 @@ function upsertPlayer(players, row) {
 export default function App() {
   const [started, setStarted] = useState(false)
   const [view, setView] = useState('home')
-  // The game you just planned, for as long as you stay on the matches tab.
-  const [plannedNightId, setPlannedNightId] = useState(null)
+  // The game (or vote) you just planned, for as long as you stay on the
+  // matches tab.
+  const [justPlannedId, setJustPlannedId] = useState(null)
   const [players, setPlayers] = useState([])
   const [nights, setNights] = useState([])
   // Cronos court bookings (one row per BOOK) and the booking agent's latest
@@ -245,8 +247,12 @@ export default function App() {
   // them, and they stay out of the roster, rankings and ticker.
   const roster = players.filter((p) => p.approved)
   const waiting = admin ? players.filter((p) => !p.approved) : []
-  const upcomingNights = nights.filter((n) => isUpcomingNight(n))
-  const nightsToScore = nights.filter((n) => isNightToScore(n))
+  const { games, votes } = splitVotes(nights, bookings)
+  const openVotes = votes
+    .map((v) => ({ ...v, nights: v.nights.filter((n) => isUpcomingNight(n)) }))
+    .filter((v) => v.nights.length > 0)
+  const upcomingNights = games.filter((n) => isUpcomingNight(n))
+  const nightsToScore = [...games, ...votes.flatMap((v) => v.nights)].filter((n) => isNightToScore(n))
   const sortedNights = [...upcomingNights].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))
   // The home card is the next game that's actually on: one with a booked court.
   const bookedUpcoming = upcomingNights.filter((n) => isBookedNight(n, bookingForNight(bookings, n.id)))
@@ -308,7 +314,23 @@ export default function App() {
         .insert({ night_id: data.id, player_id: playerId })
       if (joinError) console.error('failed to join own game night', joinError)
     }
-    setPlannedNightId(data.id)
+    setJustPlannedId(data.id)
+    setView('matches')
+    return true
+  }
+
+  // Asks the group which of several times they can make. Like handlePlan, but
+  // the database creates and joins all the times in one go.
+  async function handlePropose(times) {
+    const { data, error } = await supabase.rpc('propose_times', {
+      p_times: times.map((t) => ({ starts_at: t.startsAt.toISOString(), ends_at: t.endsAt.toISOString() })),
+    })
+    if (error) {
+      console.error('failed to propose times', error)
+      return false
+    }
+    setNights((prev) => data.reduce((acc, row) => addJoin(addNight(acc, toNight(row)), row.id, playerId), prev))
+    setJustPlannedId(data[0].vote_id)
     setView('matches')
     return true
   }
@@ -376,12 +398,16 @@ export default function App() {
   }
 
   async function handleDeleteNight(nightId) {
-    const { error } = await supabase.from('game_nights').delete().eq('id', nightId)
+    // A vote goes as a whole: deleting only the time that won would bring the
+    // others back.
+    const voteId = nights.find((n) => n.id === nightId)?.vote_id
+    const [column, value] = voteId ? ['vote_id', voteId] : ['id', nightId]
+    const { error } = await supabase.from('game_nights').delete().eq(column, value)
     if (error) {
       console.error('failed to delete game night', error)
       return
     }
-    setNights((prev) => prev.filter((n) => n.id !== nightId))
+    setNights((prev) => prev.filter((n) => n[column] !== value))
   }
 
   // Admin-only backfill: creates a finished night directly, skipping the
@@ -420,7 +446,7 @@ export default function App() {
   // drop you mid-screen. Every screen change starts at the top.
   function handleNavChange(next) {
     setView(next)
-    setPlannedNightId(null)
+    setJustPlannedId(null)
     window.scrollTo(0, 0)
   }
 
@@ -581,13 +607,14 @@ export default function App() {
         />
         <Matches
           nights={sortedNights}
+          votes={openVotes}
           history={history}
           players={roster}
           me={me}
           isAdmin={admin}
           onJoin={handleJoin}
           onLeave={handleLeave}
-          plannedNightId={plannedNightId}
+          justPlannedId={justPlannedId}
           onDeleteNight={handleDeleteNight}
           onAddHistory={handleAddHistory}
           onEditTime={handleEditTime}
@@ -599,7 +626,15 @@ export default function App() {
         />
       </>
     ),
-    plan: <PlanGame nights={sortedNights} bookings={bookings} availability={availability} onPlan={handlePlan} />,
+    plan: (
+      <PlanGame
+        nights={[...sortedNights, ...openVotes.flatMap((v) => v.nights)]}
+        bookings={bookings}
+        availability={availability}
+        onPlan={handlePlan}
+        onPropose={handlePropose}
+      />
+    ),
     stats:
       finishedSets.length > 0 ? (
         <Stats sets={finishedSets} players={roster} rankings={rankings} />
