@@ -1,8 +1,11 @@
 // Invoked by a Postgres trigger right after a player joins a game night.
-// Pushes to every subscribed device except the joiner's own.
+// Pushes to every subscribed device except the joiner's own. When one spot is
+// left, whoever isn't in the game yet hears that instead of who joined.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { sendWebPush } from '../_shared/push.ts'
 import { formatNightWhen } from '../_shared/format.ts'
+
+const NIGHT_CAP = 4
 
 Deno.serve(async (req) => {
   const { nightId, playerId } = await req.json()
@@ -17,7 +20,7 @@ Deno.serve(async (req) => {
 
   const { data: night, error: nightError } = await supabase
     .from('game_nights')
-    .select('starts_at')
+    .select('starts_at, court_booked, night_players(player_id)')
     .eq('id', nightId)
     .single()
   if (nightError || !night) {
@@ -35,22 +38,31 @@ Deno.serve(async (req) => {
 
   const { data: subs, error: subsError } = await supabase
     .from('push_subscriptions')
-    .select('id, endpoint, p256dh, auth')
+    .select('id, player_id, endpoint, p256dh, auth')
     .neq('player_id', playerId)
   if (subsError) {
     console.error('failed to load subscriptions', subsError)
     return new Response('failed to load subscriptions', { status: 500 })
   }
 
-  const payload = {
+  const when = formatNightWhen(night.starts_at)
+  const joinedIds = new Set(night.night_players.map((np) => np.player_id))
+  const joined = {
     title: `${player.name} JOINED`,
-    body: formatNightWhen(night.starts_at),
+    body: `${when} · ${joinedIds.size}/${NIGHT_CAP}`,
     url: '/',
   }
+  const lastSpot = {
+    title: '1 SPOT LEFT',
+    body: night.court_booked ? `${when} · COURT BOOKED` : when,
+    url: '/',
+  }
+  const oneLeft = joinedIds.size === NIGHT_CAP - 1
 
   const expiredIds: string[] = []
   await Promise.all(
     (subs ?? []).map(async (sub) => {
+      const payload = oneLeft && !joinedIds.has(sub.player_id) ? lastSpot : joined
       const result = await sendWebPush(sub, payload)
       if (result.expired) expiredIds.push(sub.id)
     }),

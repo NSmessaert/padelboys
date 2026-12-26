@@ -8,6 +8,7 @@ import {
   formatMovedFrom,
   formatNightWhen,
   isFull,
+  isNightToScore,
   isPendingNight,
   isReady,
   isUpcomingNight,
@@ -85,6 +86,28 @@ describe('isPendingNight / isUpcomingNight', () => {
     const night = { status: 'finished', starts_at: '2026-08-16T18:00:00' }
     expect(isPendingNight(night, now)).toBe(false)
     expect(isUpcomingNight(night, now)).toBe(false)
+  })
+})
+
+describe('isNightToScore', () => {
+  const now = new Date(2026, 11, 26, 18, 0)
+  const night = (count, extra = {}) => ({
+    starts_at: new Date(2026, 11, 26, 15, 0).toISOString(),
+    status: 'upcoming',
+    playerIds: new Set(['a', 'b', 'c', 'd'].slice(0, count)),
+    sets: [],
+    ...extra,
+  })
+
+  it('is true once a full game has started', () => {
+    expect(isNightToScore(night(4), now)).toBe(true)
+    expect(isNightToScore(night(4), new Date(2026, 11, 26, 14, 0))).toBe(false)
+    expect(isNightToScore(night(4, { status: 'finished' }), now)).toBe(false)
+  })
+
+  it('skips a game that never got its four players, unless it has scores', () => {
+    expect(isNightToScore(night(3), now)).toBe(false)
+    expect(isNightToScore(night(3, { sets: [{ id: 's' }] }), now)).toBe(true)
   })
 })
 
