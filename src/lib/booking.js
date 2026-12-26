@@ -133,8 +133,7 @@ export function freeCourts(availability, day) {
 
 // On how many courts a game of `minutes` fits, per half-hour cell it could
 // start in, or null when the snapshot doesn't cover that day. A court counts
-// only if it's free the whole time: Cronos allows one court per person per
-// day, so a game can't be split over both.
+// only if it's free the whole time: the agent books one court per game.
 export function freeStarts(availability, day, minutes) {
   const courts = freeCourts(availability, day)
   if (!courts) return null

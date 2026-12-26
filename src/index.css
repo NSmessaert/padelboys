@@ -209,6 +209,7 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .gamestrip{margin:2px 0 4px}
 .gamestrip .stripk{font-size:12px;margin:0 0 2px}
 .gamestrip .cell{height:16px;cursor:default}
+.gamestrip .cell.pick{box-shadow:none}
 .gamestrip .courtkey{font-size:9px}
 .lens{display:flex;gap:8px;margin:12px 0 8px}
 .slotsum{font-size:18px;color:var(--free);margin-bottom:12px}
