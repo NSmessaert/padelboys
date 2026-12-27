@@ -131,17 +131,20 @@ export function freeCourts(availability, day) {
   return cells.map((_, i) => entry.courts[i - first] ?? [])
 }
 
+// The courts free for `span` half hours from cell `index` on, given a day's
+// freeCourts. A court counts only if it's free the whole time: the agent books
+// one court per game.
+export function courtsForSlot(courts, index, span) {
+  const slot = courts.slice(index, index + span)
+  return slot.length < span ? [] : COURTS.filter((c) => slot.every((free) => free.includes(c)))
+}
+
 // On how many courts a game of `minutes` fits, per half-hour cell it could
-// start in, or null when the snapshot doesn't cover that day. A court counts
-// only if it's free the whole time: the agent books one court per game.
+// start in, or null when the snapshot doesn't cover that day.
 export function freeStarts(availability, day, minutes) {
   const courts = freeCourts(availability, day)
   if (!courts) return null
-  const span = minutes / 30
-  return courts.map((_, i) => {
-    const slot = courts.slice(i, i + span)
-    return slot.length < span ? 0 : COURTS.filter((c) => slot.every((free) => free.includes(c))).length
-  })
+  return courts.map((_, i) => courtsForSlot(courts, i, minutes / 30).length)
 }
 
 // Courts free for a game's whole slot, from the agent's snapshot. Null when
