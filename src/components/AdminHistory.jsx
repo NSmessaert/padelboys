@@ -72,7 +72,7 @@ export default function AdminHistory({ players, onAddHistory }) {
     <div className="box">
       <div className="hint">WHEN:</div>
       <div className="pxinput dateinput">
-        <input type="datetime-local" className="p2" aria-label="when" value={when} onChange={(e) => setWhen(e.target.value)} />
+        <input type="datetime-local" aria-label="when" value={when} onChange={(e) => setWhen(e.target.value)} />
       </div>
       <div className="hint">WHO PLAYED:</div>
       <div className="whoplayed">

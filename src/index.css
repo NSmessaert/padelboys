@@ -109,7 +109,7 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 /* Safari on iOS adds a date field's own padding and border on top of its
    width, so the box around it has those instead. */
 .dateinput input{display:block;width:100%;min-width:0;min-height:24px;padding:0;border:none;outline:none;background:none;
-  -webkit-appearance:none;appearance:none;color:inherit;font-size:inherit}
+  -webkit-appearance:none;appearance:none;color:inherit;font-family:inherit;font-size:inherit}
 .dateinput input::-webkit-date-and-time-value{text-align:left}
 .dateinput input::-webkit-calendar-picker-indicator{filter:invert(1)}
 
