@@ -1,82 +1,93 @@
-import { useState } from 'react'
 import Avatar from './Avatar.jsx'
 import { playerName } from '../lib/nights.js'
-import { DUO_MIN_SETS, bestDuos, headToHead } from '../lib/stats.js'
+import { hasPlayed, playerStats } from '../lib/stats.js'
 
-function PlayerSelect({ players, value, onChange }) {
+const LAST_RESULTS = 8
+// Below this many sets a record's blocks keep the same width, so a short
+// record looks short.
+const MIN_BLOCKS = 10
+// Above this many, blocks get too narrow for gaps and turn into one bar.
+const MAX_GAPS = 20
+
+// The record with (or against) each player, one block per set, wins first.
+function Records({ title, records, players, onSelect }) {
+  const most = Math.max(MIN_BLOCKS, ...records.map((r) => r.wins + r.losses))
+  const width = `${100 / most}%`
   return (
-    <select className="pxinput rivsel" value={value} onChange={(e) => onChange(e.target.value)}>
-      {players.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.name}
-        </option>
+    <>
+      <div className="q p2">{title}</div>
+      {records.map((r) => (
+        <button type="button" className="recrow" key={r.playerId} onClick={() => onSelect(r.playerId)}>
+          <Avatar player={players.find((p) => p.id === r.playerId)} className="sm" />
+          <span className="rname">{playerName(players, r.playerId)}</span>
+          <span className={`blocks ${most > MAX_GAPS ? 'bar' : ''}`} aria-hidden="true">
+            {Array.from({ length: r.wins + r.losses }, (_, i) => (
+              <i key={i} className={i < r.wins ? 'won' : ''} style={{ width }} />
+            ))}
+          </span>
+          <span className="rec p2">{r.wins}-{r.losses}</span>
+        </button>
       ))}
-    </select>
+    </>
   )
 }
 
-export default function Stats({ sets, players, rankings }) {
-  const [playerA, setPlayerA] = useState(players[0]?.id ?? '')
-  const [playerB, setPlayerB] = useState(players[1]?.id ?? '')
-  const sameChoice = playerA === playerB
-  const h2h = sameChoice ? null : headToHead(sets, playerA, playerB)
-  const duos = bestDuos(sets)
+// One player's page: their record, latest results, and how they do with and
+// against everyone else. The avatars on top switch between players.
+export default function Stats({ sets, players, rankings, playerId, me, onSelect }) {
+  const player = players.find((p) => p.id === playerId) ?? me
+  if (!player) return null
+
+  const stats = playerStats(sets, player.id)
+  const ranked = rankings.filter(hasPlayed)
+  const place = ranked.findIndex((r) => r.playerId === player.id)
+  const people = { players, onSelect }
 
   return (
-    <>
-      <section>
-        <h2 className="p2">RIVALRY</h2>
-        <div className="box">
-          <div className="rivrow">
-            <PlayerSelect players={players} value={playerA} onChange={setPlayerA} />
-            <span className="p2">VS</span>
-            <PlayerSelect players={players} value={playerB} onChange={setPlayerB} />
-          </div>
-          {sameChoice ? (
-            <div className="note">pick two different players</div>
-          ) : h2h.sets === 0 ? (
-            <div className="note">these two haven't faced off yet</div>
-          ) : (
-            <div className="rivscore p2">
-              {h2h.winsA} - {h2h.winsB}
-              <div className="note">{h2h.sets} SETS HEAD TO HEAD</div>
+    <section>
+      <h2 className="p2">{player.id === me?.id ? 'YOUR STATS' : 'PLAYER STATS'}</h2>
+      <div className="statpick">
+        {players.map((p) => (
+          <button
+            type="button"
+            key={p.id}
+            className={p.id === player.id ? 'on' : ''}
+            aria-label={p.name}
+            aria-pressed={p.id === player.id}
+            onClick={() => onSelect(p.id)}
+          >
+            <Avatar player={p} />
+          </button>
+        ))}
+      </div>
+      <div className="box">
+        <div className="stathead">
+          <Avatar player={player} />
+          <div>
+            <div className="p2">{player.name}</div>
+            <div className="sub">
+              {place < 0 ? 'not played yet' : `#${place + 1} OF ${ranked.length} · RATING ${ranked[place].rating}`}
             </div>
-          )}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="p2">BEST DUOS</h2>
-        {duos.length === 0 ? (
-          <div className="note">need {DUO_MIN_SETS}+ sets together to rank a duo</div>
-        ) : (
-          <div className="box">
-            {duos.map((d) => (
-              <div className="duorow" key={`${d.a}-${d.b}`}>
-                <span>
-                  {playerName(players, d.a)} + {playerName(players, d.b)}
-                </span>
-                <span className="p2">{d.winPct}%</span>
-              </div>
-            ))}
           </div>
+        </div>
+        {stats.played > 0 && (
+          <>
+            <div className="tiles">
+              <div><b className="p2">{stats.played}</b>PLAYED</div>
+              <div><b className="p2">{stats.wins}-{stats.losses}</b>SETS</div>
+              <div><b className="p2">{stats.gamesWon}-{stats.gamesLost}</b>GAMES</div>
+            </div>
+            <div className="q p2">LAST SETS</div>
+            <div className="results">
+              {stats.results.slice(-LAST_RESULTS).map((r, i) => (
+                <span key={i} className={`p2 ${r === 'W' ? 'won' : ''}`}>{r}</span>
+              ))}
+            </div>
+            <Records title="PLAYING WITH" records={stats.partners} {...people} />
+            <Records title="PLAYING AGAINST" records={stats.opponents} {...people} />
+          </>
         )}
-      </section>
-
-      <section>
-        <h2 className="p2">STREAKS</h2>
-        <div className="box">
-          {rankings.map((r) => (
-            <div className="streakrow" key={r.playerId}>
-              <Avatar player={players.find((p) => p.id === r.playerId)} className="sm" />
-              <span className="sname">{playerName(players, r.playerId)}</span>
-              <span className={`p2 ${r.streak.count >= 2 ? (r.streak.type === 'W' ? 'up' : 'down') : ''}`}>
-                {r.streak.count > 0 ? `${r.streak.type}${r.streak.count}` : '—'}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-    </>
+      </div>
+    </section>
   )
 }

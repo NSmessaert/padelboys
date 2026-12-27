@@ -1,7 +1,6 @@
 import { DEFAULT_ELO, applySetToRatings, kFactorForSet, kFactorsByNight } from './ratings.js'
+import { dateKey, startOfWeek } from './dates.js'
 import { formatNightWhen, playerName } from './nights.js'
-
-export const DUO_MIN_SETS = 3
 
 function didWin(set, playerId) {
   if (set.team_a.includes(playerId)) return set.score_a > set.score_b
@@ -31,24 +30,25 @@ function trailingStreak(results) {
 // Ranking is always replayed from the full set log, never denormalized, so
 // delete+relog of any set is trivially correct — same discipline as computeRatings.
 // playerIds seeds the ranking with the full roster, including players who
-// haven't logged a set yet (shown at the default rating, 0-0, no streak).
+// haven't played a set yet (at the default rating, 0-0, below everyone else).
 export function computeRankings(sets, playerIds = []) {
   const ratings = {}
   const wins = {}
   const losses = {}
   const results = {}
-  const lastDelta = {}
+  // Per player: their latest game, and their rating before it.
+  const lastGame = {}
   const factors = kFactorsByNight(sets)
 
   sets.forEach((set) => {
-    const before = { ...ratings }
     const after = applySetToRatings(ratings, set, kFactorForSet(set, factors))
     ;[...set.team_a, ...set.team_b].forEach((id) => {
       const won = didWin(set, id)
       wins[id] = (wins[id] ?? 0) + (won ? 1 : 0)
       losses[id] = (losses[id] ?? 0) + (won ? 0 : 1)
       results[id] = [...(results[id] ?? []), won ? 'W' : 'L']
-      lastDelta[id] = after[id] - (before[id] ?? DEFAULT_ELO)
+      const game = set.night_id ?? set
+      if (lastGame[id]?.game !== game) lastGame[id] = { game, before: ratings[id] ?? DEFAULT_ELO }
       ratings[id] = after[id]
     })
   })
@@ -62,49 +62,72 @@ export function computeRankings(sets, playerIds = []) {
       rating: Math.round(ratings[id] ?? DEFAULT_ELO),
       wins: wins[id] ?? 0,
       losses: losses[id] ?? 0,
-      delta: Math.round(lastDelta[id] ?? 0),
+      // What the player's latest game did to their rating.
+      delta: lastGame[id] ? Math.round(ratings[id]) - Math.round(lastGame[id].before) : 0,
       streak: trailingStreak(results[id] ?? []),
     }))
-    .sort((a, b) => b.rating - a.rating)
+    .sort((a, b) => hasPlayed(b) - hasPlayed(a) || b.rating - a.rating)
 }
 
-export function headToHead(sets, playerA, playerB) {
-  const faceOffs = sets.filter((set) => {
-    const aInA = set.team_a.includes(playerA)
-    const aInB = set.team_b.includes(playerA)
-    const bInA = set.team_a.includes(playerB)
-    const bInB = set.team_b.includes(playerB)
-    return (aInA && bInB) || (aInB && bInA)
-  })
-  return faceOffs.reduce(
-    (acc, set) => (didWin(set, playerA) ? { ...acc, winsA: acc.winsA + 1 } : { ...acc, winsB: acc.winsB + 1 }),
-    { sets: faceOffs.length, winsA: 0, winsB: 0 },
-  )
+// Only players with a set to their name have a place in the ranking.
+export function hasPlayed(ranking) {
+  return ranking.wins + ranking.losses > 0
 }
 
-function pairKey(a, b) {
-  return [a, b].sort().join('|')
-}
+// One player's record: games and sets played, games won and lost, every result
+// in order, and the same per partner and per opponent (most sets first).
+export function playerStats(sets, playerId) {
+  const nights = new Set()
+  const results = []
+  const partners = new Map()
+  const opponents = new Map()
+  let gamesWon = 0
+  let gamesLost = 0
 
-export function bestDuos(sets, minSets = DUO_MIN_SETS) {
-  const byPair = new Map()
+  const count = (map, id, won) => {
+    const entry = map.get(id) ?? { playerId: id, wins: 0, losses: 0 }
+    if (won) entry.wins += 1
+    else entry.losses += 1
+    map.set(id, entry)
+  }
+
   sets.forEach((set) => {
-    ;[
-      { team: set.team_a, won: set.score_a > set.score_b },
-      { team: set.team_b, won: set.score_b > set.score_a },
-    ].forEach(({ team, won }) => {
-      const [a, b] = [...team].sort()
-      const key = pairKey(a, b)
-      const entry = byPair.get(key) ?? { a, b, wins: 0, total: 0 }
-      entry.total += 1
-      if (won) entry.wins += 1
-      byPair.set(key, entry)
-    })
+    const won = didWin(set, playerId)
+    if (won === null) return
+    const inA = set.team_a.includes(playerId)
+    nights.add(set.night_id ?? set)
+    results.push(won ? 'W' : 'L')
+    gamesWon += inA ? set.score_a : set.score_b
+    gamesLost += inA ? set.score_b : set.score_a
+    ;(inA ? set.team_a : set.team_b).filter((id) => id !== playerId).forEach((id) => count(partners, id, won))
+    ;(inA ? set.team_b : set.team_a).forEach((id) => count(opponents, id, won))
   })
-  return [...byPair.values()]
-    .filter((entry) => entry.total >= minSets)
-    .map((entry) => ({ ...entry, winPct: Math.round((entry.wins / entry.total) * 100) }))
-    .sort((a, b) => b.winPct - a.winPct)
+
+  const mostSets = (a, b) => b.wins + b.losses - (a.wins + a.losses) || b.wins - a.wins
+  return {
+    played: nights.size,
+    wins: results.filter((r) => r === 'W').length,
+    losses: results.filter((r) => r === 'L').length,
+    gamesWon,
+    gamesLost,
+    results,
+    partners: [...partners.values()].sort(mostSets),
+    opponents: [...opponents.values()].sort(mostSets),
+  }
+}
+
+// How many weeks in a row, Monday to Sunday, had a game. The current week only
+// adds to it: it doesn't break the run while it can still get its game.
+export function weeksInARow(nights, now = new Date()) {
+  const weeks = new Set(nights.filter((n) => n.sets.length > 0).map((n) => dateKey(startOfWeek(n.starts_at))))
+  const week = startOfWeek(now)
+  if (!weeks.has(dateKey(week))) week.setDate(week.getDate() - 7)
+  let count = 0
+  while (weeks.has(dateKey(week))) {
+    count += 1
+    week.setDate(week.getDate() - 7)
+  }
+  return count
 }
 
 export function buildTickerItems(rankings, players, nextNight) {
