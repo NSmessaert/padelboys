@@ -42,7 +42,7 @@ On iPhone, sign in from the installed home-screen app itself, and check the whol
 
 ## Games with several possible times
 
-A planned game has 1 to 5 possible times; players tap the ones they can make. With more than one time it is a vote (`propose_times()`). Every time is an ordinary `game_nights` row; the rows of one vote share a `vote_id`. The first time with a court request wins, which happens by itself at 4 players. As long as it has one, the other times are hidden and closed; when the booking fails or is cancelled, they are back.
+A planned game has 1 to 10 possible times; players tap the ones they can make. With more than one time it is a vote (`propose_times()`). Every time is an ordinary `game_nights` row; the rows of one vote share a `vote_id`. The first time with a court request wins, which happens by itself at 4 players. As long as it has one, the other times are hidden and closed; when the booking fails or is cancelled, they are back.
 
 ## Court booking
 

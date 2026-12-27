@@ -105,8 +105,8 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .tour{gap:16px;justify-content:flex-start;overflow-y:auto;
   padding:calc(52px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
 .tour .skip{position:absolute;top:calc(6px + env(safe-area-inset-top));right:8px;margin:0}
-.tour .slide{display:flex;flex-direction:column;gap:18px;width:100%;max-width:340px;margin:auto 0}
-.tour .game{margin-bottom:0}
+.tour .slide{display:flex;flex-direction:column;gap:14px;width:100%;max-width:340px;margin:auto 0}
+.tour .game,.tour .addtime{margin-bottom:0}
 .tour .steps{margin:4px 0 0;text-align:center;line-height:1.4;min-height:80px}
 .dots{display:flex;gap:8px}
 .dots i{width:8px;height:8px;background:var(--court)}
@@ -188,8 +188,11 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .picked{margin-bottom:16px}
 .picked .p2{font-size:8px;color:var(--cream)}
 .hint{font-size:17px;color:var(--lav);margin:-6px 0 0}
-.dayrow{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:center;margin:10px 0}
-.dayrow > .p2{white-space:pre-line;font-size:8px;line-height:1.7;color:var(--cream)}
+/* One block per day: its times can take several lines, so the day stays at the
+   top and a line keeps it apart from the next day. */
+.dayrow{display:grid;grid-template-columns:58px 1fr;gap:10px;align-items:start;margin:10px 0}
+.dayrow+.dayrow{border-top:2px dashed var(--court);padding-top:10px}
+.dayrow > .p2{padding-top:9px;white-space:pre-line;font-size:8px;line-height:1.7;color:var(--cream)}
 .times{display:flex;flex-wrap:wrap;gap:8px}
 .timebtn{font-family:'Press Start 2P',monospace;font-size:8px;padding:10px 7px 9px;min-width:110px;cursor:pointer;
   display:flex;flex-direction:column;align-items:center;gap:7px;

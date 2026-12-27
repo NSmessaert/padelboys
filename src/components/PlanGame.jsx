@@ -29,6 +29,14 @@ function firstPlannableDay(now) {
   return tomorrow
 }
 
+export function AddTimeButton({ label = '+ ADD ANOTHER TIME', disabled = false, onClick }) {
+  return (
+    <button type="button" className="shuf ghost addtime" disabled={disabled} onClick={onClick}>
+      {label}
+    </button>
+  )
+}
+
 // Plan a game: pick a day in the calendar, tap a start time on the strip of
 // free courts, pick a length, plan. With several times added, the group chooses
 // which ones they can make. The parent shows the new game once it's planned.
@@ -65,7 +73,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
 
   const alreadyAdded = times.some((t) => +t.startsAt === +startsAt && +t.endsAt === +endsAt)
 
-  let addLabel = '+ ADD ANOTHER TIME'
+  let addLabel
   if (times.length >= MAX_VOTE_TIMES) addLabel = `${MAX_VOTE_TIMES} TIMES IS THE MAX`
   else if (alreadyAdded) addLabel = 'NOW PICK ANOTHER TIME'
   else if (times.length > 0) addLabel = `+ ADD ${formatNightWhen(startsAt, endsAt)}`
@@ -145,13 +153,11 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
           onMinutes={setMinutes}
         />
 
-        <button
-          className="shuf ghost addtime"
+        <AddTimeButton
+          label={addLabel}
           onClick={handleAdd}
           disabled={saving || alreadyAdded || times.length >= MAX_VOTE_TIMES}
-        >
-          {addLabel}
-        </button>
+        />
         {times.length > 0 && (
           <div className="picked">
             {times.map((t) => (
