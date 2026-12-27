@@ -5,7 +5,7 @@
   --dusk:#221033; --court:#0f7f74; --court-dk:#0a5c54;
   --cream:#ffe9cf; --orange:#ffb03a; --sun:#ffd23a;
   --pink:#ff4d8d; --lav:#b18ad1; --ink:#140a20; --px:4px;
-  --blue:#4fa3ff; --free:#3ccfa0;
+  --blue:#4fa3ff; --free:#3ccfa0; --sun-dk:#8a5f14;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{background:var(--dusk)}
@@ -126,10 +126,10 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .pa{background:none;border:var(--px) solid var(--court);padding:4px}
 
 /* ---------- matches tab ---------- */
-.game{border:var(--px) solid var(--court);background:var(--ink);padding:12px 10px;margin-bottom:12px}
+.game{border:var(--px) solid var(--court);background:var(--ink);box-shadow:8px 8px 0 var(--court-dk);padding:12px 10px;margin-bottom:22px}
 .box.scoring{margin-bottom:20px}
 .game .avs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
-.game.booked{border-color:var(--sun)}
+.game.booked{border-color:var(--sun);box-shadow:8px 8px 0 var(--sun-dk)}
 .game.planned{padding:10px 10px}
 .game.planned .avs{margin:8px 0}
 .justplanned{font-size:18px;color:var(--orange);margin-bottom:8px}
@@ -259,7 +259,8 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .wizrow .shuf{flex:1;font-size:8px;padding:11px 0}
 
 /* ---------- match history ---------- */
-.night{border:var(--px) solid var(--court);background:var(--ink);padding:12px 10px;margin-bottom:12px}
+.night{border:var(--px) solid var(--court);background:var(--ink);box-shadow:8px 8px 0 var(--court-dk);padding:12px 10px;margin-bottom:22px}
+.box+.night{margin-top:22px}
 .night .nh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .night .nh .d{font-size:9px;color:var(--orange)}
 .night .nh .c{font-size:15px;color:var(--lav)}
