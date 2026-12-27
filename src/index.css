@@ -270,29 +270,42 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .w{color:var(--orange)}
 
 /* ---------- ranking (home) ---------- */
-.rrow{display:flex;align-items:center;gap:8px;border-bottom:var(--px) dashed var(--court);padding:9px 2px;font-size:16px}
-.rrow:last-child{border-bottom:none}
+.rrow,.recrow{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;border-bottom:var(--px) dashed var(--court);
+  padding:9px 2px;font-family:inherit;font-size:16px;color:var(--cream);text-align:left;cursor:pointer}
+.rrow:last-child,.recrow:last-child{border-bottom:none}
+.rrow.new{opacity:.6}
+.weekrun{font-size:9px;color:var(--sun);text-align:center;margin:4px 0 22px}
 .rpos{font-size:9px;color:var(--lav);width:16px;flex:none}
 .rname{flex:none;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.streakb{font-size:8px;flex:none;white-space:nowrap}
-.streakb.up{color:var(--sun)}
-.streakb.down{color:var(--pink)}
+.rdelta{font-size:8px;flex:none}
+.rdelta.up{color:var(--free)}
+.rdelta.down{color:var(--pink)}
 .rwl{color:var(--lav);font-size:14px;flex:none;margin-left:auto}
 .relo{font-size:9px;color:var(--orange);flex:none;width:44px;text-align:right}
 
 /* ---------- stats tab ---------- */
-.rivrow{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.rivsel{margin-bottom:0;flex:1;min-width:0;padding:10px 8px}
-.rivrow .p2{font-size:9px;color:var(--pink);flex:none}
-.rivscore{font-size:22px;color:var(--orange);text-align:center}
-.duorow{display:flex;justify-content:space-between;align-items:center;border-bottom:var(--px) dashed var(--court);padding:9px 2px;font-size:16px}
-.duorow:last-child{border-bottom:none}
-.duorow .p2{font-size:11px;color:var(--sun)}
-.streakrow{display:flex;align-items:center;gap:8px;border-bottom:var(--px) dashed var(--court);padding:9px 2px;font-size:16px}
-.streakrow:last-child{border-bottom:none}
-.streakrow .sname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.streakrow .up{color:var(--sun)}
-.streakrow .down{color:var(--pink)}
+.statpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.statpick button{background:none;border:var(--px) solid transparent;padding:3px;cursor:pointer}
+.statpick .on{border-color:var(--sun)}
+.statpick .av{display:block;width:26px;height:auto}
+.stathead{display:flex;align-items:center;gap:14px}
+.stathead .av{width:56px;height:auto;flex:none}
+.stathead .p2{font-size:13px;color:var(--sun);margin-bottom:6px}
+.stathead .sub{font-size:17px;color:var(--lav)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.tiles div{border:var(--px) solid var(--court);padding:10px 0 6px;font-size:15px;color:var(--lav);text-align:center}
+.tiles b{display:block;font-size:10px;font-weight:400;color:var(--orange);margin-bottom:4px}
+.stathead~.q{font-size:9px;color:var(--pink);margin:18px 0 6px}
+.results{display:flex;gap:6px}
+.results span{display:grid;place-items:center;width:26px;height:26px;border:var(--px) solid var(--court);font-size:9px;color:var(--lav)}
+.results .won{background:var(--free);border-color:var(--free);color:var(--ink)}
+.recrow{padding:7px 2px}
+.recrow .rname{width:72px}
+.blocks{display:flex;flex:1;min-width:0}
+.blocks i{flex:none;height:12px;background:var(--court);border-right:2px solid var(--ink)}
+.blocks.bar i{border:none}
+.blocks .won{background:var(--free)}
+.recrow .rec{font-size:9px;color:var(--orange);flex:none;min-width:36px;text-align:right}
 
 /* ---------- nav ---------- */
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);

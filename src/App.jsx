@@ -33,7 +33,7 @@ import {
   toSet,
 } from './lib/nightState.js'
 import { checkForUpdate, watchForUpdates } from './lib/swUpdate.js'
-import { buildTickerItems, computeRankings } from './lib/stats.js'
+import { buildTickerItems, computeRankings, weeksInARow } from './lib/stats.js'
 
 const bySortOrder = (a, b) => a.sort_order - b.sort_order
 
@@ -48,6 +48,8 @@ export default function App() {
   const [view, setView] = useState('home')
   // The game you just planned, for as long as you stay on the matches tab.
   const [justPlannedId, setJustPlannedId] = useState(null)
+  // Whose page the stats tab shows; null is your own.
+  const [statsPlayerId, setStatsPlayerId] = useState(null)
   const [players, setPlayers] = useState([])
   const [nights, setNights] = useState([])
   // Court bookings (one row per BOOK) and the booking agent's latest
@@ -270,6 +272,7 @@ export default function App() {
   const finishedSets = finishedNightsChronological.flatMap((n) => n.sets)
   const rankings = computeRankings(finishedSets, roster.map((p) => p.id))
   const history = [...finishedNightsChronological].reverse()
+  const weekRun = weeksInARow(finishedNightsChronological)
   const tickerItems = buildTickerItems(rankings, roster, nextNight)
 
   async function handleJoin(nightId) {
@@ -455,7 +458,13 @@ export default function App() {
   function handleNavChange(next) {
     setView(next)
     setJustPlannedId(null)
+    setStatsPlayerId(null)
     window.scrollTo(0, 0)
+  }
+
+  function handleOpenPlayer(id) {
+    handleNavChange('stats')
+    setStatsPlayerId(id)
   }
 
   function handlePwaContinue() {
@@ -597,7 +606,8 @@ export default function App() {
             <button className="shuf" onClick={() => handleNavChange('plan')}>PLAN A GAME</button>
           </EmptyView>
         )}
-        {rankings.length > 0 && <Ranking rankings={rankings} players={roster} />}
+        {weekRun >= 2 && <div className="weekrun p2">★ {weekRun} WEEKS IN A ROW ★</div>}
+        {rankings.length > 0 && <Ranking rankings={rankings} players={roster} onOpenPlayer={handleOpenPlayer} />}
       </>
     ),
     matches: (
@@ -644,7 +654,14 @@ export default function App() {
     ),
     stats:
       finishedSets.length > 0 ? (
-        <Stats sets={finishedSets} players={roster} rankings={rankings} />
+        <Stats
+          sets={finishedSets}
+          players={roster}
+          rankings={rankings}
+          playerId={statsPlayerId ?? playerId}
+          me={me}
+          onSelect={handleOpenPlayer}
+        />
       ) : (
         <EmptyView title="NO STATS YET" note="play a few sets to unlock rankings" />
       ),

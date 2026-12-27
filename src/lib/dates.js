@@ -37,6 +37,13 @@ export function startOfDay(date) {
   return d
 }
 
+// Monday 00:00 of the week a date falls in.
+export function startOfWeek(date) {
+  const d = startOfDay(date)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d
+}
+
 export function addMinutes(date, minutes) {
   return new Date(date.getTime() + minutes * 60000)
 }
