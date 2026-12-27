@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import { PushSwitch } from './Notifications.jsx'
-import { AddTimeButton } from './PlanGame.jsx'
+import { AddTimeButton, PickedTimes } from './PlanGame.jsx'
 import PlayerChip from './PlayerChip.jsx'
 import { TimeButton } from './PlannedGame.jsx'
 import { PairButton, ScorePad } from './SetEntry.jsx'
-import SlotPicker from './SlotPicker.jsx'
+import SlotPicker, { pickedSlot } from './SlotPicker.jsx'
 import { FULL_SET_SCORES } from '../lib/scores.js'
 import { dayCells } from '../lib/booking.js'
+import { formatNightWhen } from '../lib/nights.js'
 import { MAX_VOTE_TIMES } from '../lib/votes.js'
 import { addMinutes, dateKey, formatDay, startOfWeek, timeKey } from '../lib/dates.js'
 
@@ -36,6 +37,9 @@ function demoTime(startsAt, playerCount, mine) {
 }
 
 const nothing = () => {}
+
+// The start on the strip in the slide about proposing, as a half-hour cell.
+const PICKED_CELL = 4
 
 function JoinPicture() {
   const times = [demoTime(nextWeek(1, 18), 3, true), demoTime(nextWeek(3, 20), 1, false)]
@@ -67,15 +71,21 @@ function BookedPicture() {
   )
 }
 
+// One time added, a second one picked on the strip.
 function PlanPicture() {
   const day = nextWeek(1, 0)
   const cells = dayCells(day)
   const courts = cells.map((_, i) => (i < 2 ? [] : i < 4 ? [2] : [1, 2]))
+  const picked = pickedSlot(day, PICKED_CELL, 120)
+  const added = nextWeek(0, 18)
   const availability = { days: [{ date: dateKey(day), start: timeKey(cells[0]), courts }] }
   return (
     <div className="box">
-      <SlotPicker day={day} availability={availability} startIndex={4} minutes={120} onStart={nothing} onMinutes={nothing} />
-      <AddTimeButton onClick={nothing} />
+      <div className="dayhead"><span className="p2">{formatDay(day)}</span></div>
+      <SlotPicker day={day} availability={availability} startIndex={PICKED_CELL} minutes={120} onStart={nothing} onMinutes={nothing} />
+      <AddTimeButton label={`+ ADD ${formatNightWhen(picked.startsAt, picked.endsAt)}`} onClick={nothing} />
+      <PickedTimes times={[{ startsAt: added, endsAt: addMinutes(added, 120) }]} onRemove={nothing} />
+      <button type="button" className="shuf">PLAN GAME</button>
     </div>
   )
 }

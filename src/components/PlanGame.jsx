@@ -37,6 +37,21 @@ export function AddTimeButton({ label = '+ ADD ANOTHER TIME', disabled = false, 
   )
 }
 
+// The possible times added so far.
+export function PickedTimes({ times, onRemove }) {
+  if (times.length === 0) return null
+  return (
+    <div className="picked">
+      {times.map((t) => (
+        <div className="loggedset" key={`${+t.startsAt}-${+t.endsAt}`}>
+          <span className="p2">{formatNightWhen(t.startsAt, t.endsAt)}</span>
+          <button type="button" className="xdel" aria-label="remove this time" onClick={() => onRemove(t)}>X</button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // Plan a game: pick a day in the calendar, tap a start time on the strip of
 // free courts, pick a length, plan. With several times added, the group chooses
 // which ones they can make. The parent shows the new game once it's planned.
@@ -158,16 +173,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
           onClick={handleAdd}
           disabled={saving || alreadyAdded || times.length >= MAX_VOTE_TIMES}
         />
-        {times.length > 0 && (
-          <div className="picked">
-            {times.map((t) => (
-              <div className="loggedset" key={`${+t.startsAt}-${+t.endsAt}`}>
-                <span className="p2">{formatNightWhen(t.startsAt, t.endsAt)}</span>
-                <button type="button" className="xdel" aria-label="remove this time" onClick={() => handleRemove(t)}>X</button>
-              </div>
-            ))}
-          </div>
-        )}
+        <PickedTimes times={times} onRemove={handleRemove} />
         <button className="shuf" onClick={handlePlan} disabled={saving}>PLAN GAME</button>
         <div className="bookmsg">{message}</div>
       </div>

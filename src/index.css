@@ -106,7 +106,12 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
   padding:calc(52px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
 .tour .skip{position:absolute;top:calc(6px + env(safe-area-inset-top));right:8px;margin:0}
 .tour .slide{display:flex;flex-direction:column;gap:14px;width:100%;max-width:340px;margin:auto 0}
-.tour .game,.tour .addtime{margin-bottom:0}
+.tour .game{margin-bottom:0}
+.tour .picture>*{max-width:none}
+.tour .dayhead{margin-top:0}
+/* The slide about proposing is the tallest: shrink the pictures on short screens. */
+@media (max-height:720px){.tour .picture{zoom:.85}}
+@media (max-height:600px){.tour .picture{zoom:.66}}
 .tour .steps{margin:4px 0 0;text-align:center;line-height:1.4;min-height:80px}
 .dots{display:flex;gap:8px}
 .dots i{width:8px;height:8px;background:var(--court)}
