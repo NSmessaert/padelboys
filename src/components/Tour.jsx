@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react'
 import { PushSwitch } from './Notifications.jsx'
+import { AddTimeButton, PickedTimes } from './PlanGame.jsx'
 import PlayerChip from './PlayerChip.jsx'
 import { TimeButton } from './PlannedGame.jsx'
 import { PairButton, ScorePad } from './SetEntry.jsx'
-import SlotPicker from './SlotPicker.jsx'
+import SlotPicker, { pickedSlot } from './SlotPicker.jsx'
 import { FULL_SET_SCORES } from '../lib/scores.js'
 import { dayCells } from '../lib/booking.js'
+import { formatNightWhen } from '../lib/nights.js'
+import { MAX_VOTE_TIMES } from '../lib/votes.js'
 import { addMinutes, dateKey, formatDay, startOfWeek, timeKey } from '../lib/dates.js'
 
 // Made-up players and games: the slides show the app's own buttons and cards,
@@ -34,6 +37,9 @@ function demoTime(startsAt, playerCount, mine) {
 }
 
 const nothing = () => {}
+
+// The start on the strip in the slide about proposing, as a half-hour cell.
+const PICKED_CELL = 4
 
 function JoinPicture() {
   const times = [demoTime(nextWeek(1, 18), 3, true), demoTime(nextWeek(3, 20), 1, false)]
@@ -65,14 +71,21 @@ function BookedPicture() {
   )
 }
 
+// One time added, a second one picked on the strip.
 function PlanPicture() {
   const day = nextWeek(1, 0)
   const cells = dayCells(day)
   const courts = cells.map((_, i) => (i < 2 ? [] : i < 4 ? [2] : [1, 2]))
+  const picked = pickedSlot(day, PICKED_CELL, 120)
+  const added = nextWeek(0, 18)
   const availability = { days: [{ date: dateKey(day), start: timeKey(cells[0]), courts }] }
   return (
     <div className="box">
-      <SlotPicker day={day} availability={availability} startIndex={4} minutes={120} onStart={nothing} onMinutes={nothing} />
+      <div className="dayhead"><span className="p2">{formatDay(day)}</span></div>
+      <SlotPicker day={day} availability={availability} startIndex={PICKED_CELL} minutes={120} onStart={nothing} onMinutes={nothing} />
+      <AddTimeButton label={`+ ADD ${formatNightWhen(picked.startsAt, picked.endsAt)}`} onClick={nothing} />
+      <PickedTimes times={[{ startsAt: added, endsAt: addMinutes(added, 120) }]} onRemove={nothing} />
+      <button type="button" className="shuf">PLAN GAME</button>
     </div>
   )
 }
@@ -95,7 +108,7 @@ function ScorePicture() {
 const SLIDES = [
   { title: 'TAP WHEN YOU CAN', picture: JoinPicture, text: <>Games under <b>PROPOSED</b> need players. Tap every time that suits you.</> },
   { title: '4 PLAYERS = COURT', picture: BookedPicture, text: <>Once four people are in, the app books the court. A <b>gold card</b> means it's booked.</> },
-  { title: 'PROPOSE A GAME', picture: PlanPicture, text: <>Tap <b>+</b>, pick a day and a time. Green means a court is free. Not sure when? Add a few times.</> },
+  { title: 'PROPOSE A GAME', picture: PlanPicture, text: <>Tap <b>+</b>, pick a day and a time. Green means a court is free. Not sure when? Propose up to {MAX_VOTE_TIMES} times at once.</> },
   { title: 'AFTER THE GAME', picture: ScorePicture, text: <>Tap who won, then the score. The ranking updates when you <b>finish the night</b>.</> },
   { title: "DON'T MISS A GAME", text: <>Hear it when someone proposes a game or when there's one spot left.</> },
 ]

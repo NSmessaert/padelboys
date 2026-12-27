@@ -2,7 +2,7 @@ import { bookingForNight, hasLiveBooking } from './booking.js'
 
 // A game with several possible times is a vote. Each time is a normal night;
 // the nights of one vote share a vote_id (see vote_on_a_time.sql).
-export const MAX_VOTE_TIMES = 5
+export const MAX_VOTE_TIMES = 10
 
 // A time has won once it has a court request. Mirrors vote_won_by_other() in
 // Postgres.
