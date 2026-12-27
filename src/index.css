@@ -114,12 +114,11 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .dateinput input::-webkit-calendar-picker-indicator{filter:invert(1)}
 
 /* ---------- next game (home) ---------- */
-.when{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.when{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .when .d{font-size:10px;color:var(--orange)}
 .when .c{font-size:8px;color:var(--dusk);background:var(--sun);padding:5px 6px}
-.fullb{font-size:8px;color:var(--cream);background:var(--pink);padding:5px 6px}
+.fullb{display:inline-block;font-size:8px;color:var(--cream);background:var(--pink);padding:5px 6px}
 .presence{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
-.presence:last-child{margin-bottom:0}
 .presplayers{display:flex;flex-wrap:wrap;gap:10px;min-width:0}
 /* Home card status icons: stacked on the right of the players. The tiles'
    own transparent rows space them out, so there's no gap between them. */
@@ -136,7 +135,7 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .justplanned{font-size:18px;color:var(--orange);margin-bottom:8px}
 .movedtag{display:inline-block;font-size:8px;color:var(--dusk);background:var(--lav);padding:5px 6px;margin:0 0 8px}
 .game .avs .count{align-self:center;margin-left:auto;font-size:8px;color:var(--dusk);background:var(--sun);padding:5px 6px}
-.courtb{font-size:8px;color:var(--dusk);background:var(--free);padding:5px 6px}
+.courtb{flex:none;white-space:nowrap;font-size:8px;color:var(--dusk);background:var(--free);padding:5px 6px}
 .btnrow .more{margin-left:auto}
 .morerow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;margin-left:auto}
 .btnrow .more.open{margin-left:0}
