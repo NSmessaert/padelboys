@@ -128,9 +128,9 @@ export default function Matches({ booked, planned, history, players, me, isAdmin
       </section>
 
       <section>
-        <h2 className="p2">PLANNED</h2>
+        <h2 className="p2">PROPOSED</h2>
         {planned.length === 0 ? (
-          <div className="note">nothing planned yet: tap + to plan a game</div>
+          <div className="note">nothing proposed yet: tap + to plan a game</div>
         ) : (
           planned.map((game) => (
             <PlannedGame

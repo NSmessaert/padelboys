@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     title = `PADEL ON ${day}?`
     body = `${name} proposed ${nights.length} times. Choose the ones you can make.`
   } else if (voteId) {
-    title = 'PADEL: MULTIPLE DAYS PLANNED'
+    title = 'PADEL: MULTIPLE DAYS PROPOSED'
     body = `${name} proposed ${nights.length} times. Take a look and choose the ones you can make.`
   }
   const payload = { title, body, url: '/' }

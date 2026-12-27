@@ -123,7 +123,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
                 <span className="dn">{d.getDate()}</span>
                 {full && <span className="fulltag">FULL</span>}
                 <span className="mk">
-                  {marks?.planned && <i className="dot" title="game planned" />}
+                  {marks?.planned && <i className="dot" title="game proposed" />}
                   {marks?.booked && <i className="star" title="court booked">★</i>}
                 </span>
               </button>

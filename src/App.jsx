@@ -6,6 +6,8 @@ import EmptyView from './components/EmptyView.jsx'
 import Onboarding from './components/Onboarding.jsx'
 import Account from './components/Account.jsx'
 import NextGame from './components/NextGame.jsx'
+import Tour from './components/Tour.jsx'
+import { PushPrompt } from './components/Notifications.jsx'
 import Matches from './components/Matches.jsx'
 import PlanGame from './components/PlanGame.jsx'
 import Scores from './components/Scores.jsx'
@@ -15,8 +17,9 @@ import UpdateToast from './components/UpdateToast.jsx'
 import { supabase } from './lib/supabaseClient.js'
 import { bookingForNight, isBookedNight } from './lib/booking.js'
 import { splitVotes } from './lib/votes.js'
-import { hasSeenOnboarding, markOnboardingSeen } from './lib/identity.js'
+import { hasSeenOnboarding, hasSeenTour, markOnboardingSeen, markTourSeen } from './lib/identity.js'
 import { unsubscribeFromPush } from './lib/push.js'
+import { usePush } from './lib/usePush.js'
 import { canScoreNight, isAdmin, isNightToScore, isUpcomingNight, soonestNight } from './lib/nights.js'
 import {
   NOTHING_BROUGHT,
@@ -61,6 +64,7 @@ export default function App() {
   const [session, setSession] = useState(undefined)
   const userId = session?.user?.id ?? null
   const [pwaHintSeen, setPwaHintSeen] = useState(() => hasSeenOnboarding())
+  const [tourOpen, setTourOpen] = useState(() => !hasSeenTour())
   const [updateAvailable, setUpdateAvailable] = useState(false)
   // The roster and the nights load in parallel. Rankings and stats are derived
   // from both, so nothing data-driven renders until both have answered —
@@ -243,6 +247,7 @@ export default function App() {
 
   const me = userId ? (players.find((p) => p.user_id === userId) ?? null) : null
   const playerId = me?.id ?? null
+  const push = usePush(playerId)
   const admin = isAdmin(me)
   // Accounts waiting for the admin aren't players yet: only the admin can see
   // them, and they stay out of the roster, rankings and ticker.
@@ -467,6 +472,11 @@ export default function App() {
     setStatsPlayerId(id)
   }
 
+  function handleTourClose() {
+    markTourSeen()
+    setTourOpen(false)
+  }
+
   function handlePwaContinue() {
     markOnboardingSeen()
     setPwaHintSeen(true)
@@ -592,9 +602,13 @@ export default function App() {
             ? 'waiting'
             : null
 
+  // Past the splash and the sign-in steps, with everything on screen.
+  const inApp = !onboardingStage && started && loaded && me?.approved === true
+
   const VIEWS = {
     home: (
       <>
+        <PushPrompt push={push} />
         {nextNight ? (
           <NextGame
             night={nextNight}
@@ -671,6 +685,7 @@ export default function App() {
         email={session?.user?.email}
         waiting={waiting}
         roster={admin ? roster : []}
+        push={push}
         onSetCanBook={handleSetCanBook}
         onApprovePlayer={handleApprovePlayer}
         onDeclinePlayer={handleDeclinePlayer}
@@ -687,7 +702,7 @@ export default function App() {
       <div className="phone">
         <div className="stars s1"></div>
         <div className="stars s2"></div>
-        <Header />
+        <Header onHelp={inApp ? () => setTourOpen(true) : null} />
         <Ticker items={tickerItems} />
         {onboardingStage && (
           <Onboarding
@@ -699,6 +714,7 @@ export default function App() {
             onSignOut={handleSignOut}
           />
         )}
+        {inApp && tourOpen && <Tour push={push} onClose={handleTourClose} />}
         {loaded &&
           me?.approved &&
           Object.entries(VIEWS).map(([id, content]) => (

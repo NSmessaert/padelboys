@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Avatar from './Avatar.jsx'
 import { FULL_SET_SCORES, STOPPED_SET_SCORES, lineUps } from '../lib/scores.js'
 
-function PairButton({ pair, on, disabled, onClick }) {
+export function PairButton({ pair, on, disabled, onClick }) {
   return (
     <button type="button" className={`pair ${on ? 'on' : ''}`} aria-pressed={on} disabled={disabled} onClick={onClick}>
       {pair.map((p) => (
@@ -12,6 +12,33 @@ function PairButton({ pair, on, disabled, onClick }) {
         </span>
       ))}
     </button>
+  )
+}
+
+// The scores to choose from, as [winners' games, losers' games]. For a
+// finished set the losers' games say it all, so those are the big number.
+export function ScorePad({ scores, stopped = false, disabled = false, onScore }) {
+  return (
+    <div className={`scorepad ${stopped ? 'stopped' : ''}`}>
+      {scores.map(([won, lost]) => (
+        <button
+          key={`${won}-${lost}`}
+          type="button"
+          aria-label={`${won}-${lost}`}
+          disabled={disabled}
+          onClick={() => onScore([won, lost])}
+        >
+          {stopped ? (
+            <span className="p2">{won}-{lost}</span>
+          ) : (
+            <>
+              <span className="p2">{lost}</span>
+              <small>{won}-{lost}</small>
+            </>
+          )}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -67,26 +94,12 @@ export default function SetEntry({ players, setNumber, onSave }) {
       {teams && (
         <>
           <div className="q p2">{stopped ? 'SCORE WHEN YOU STOPPED' : `${losers.map((p) => p.name).join(' + ')} GOT`}</div>
-          <div className={`scorepad ${stopped ? 'stopped' : ''}`}>
-            {(stopped ? STOPPED_SET_SCORES : FULL_SET_SCORES).map(([won, lost]) => (
-              <button
-                key={`${won}-${lost}`}
-                type="button"
-                aria-label={`${won}-${lost}`}
-                disabled={saving}
-                onClick={() => handleScore([won, lost])}
-              >
-                {stopped ? (
-                  <span className="p2">{won}-{lost}</span>
-                ) : (
-                  <>
-                    <span className="p2">{lost}</span>
-                    <small>{won}-{lost}</small>
-                  </>
-                )}
-              </button>
-            ))}
-          </div>
+          <ScorePad
+            scores={stopped ? STOPPED_SET_SCORES : FULL_SET_SCORES}
+            stopped={stopped}
+            disabled={saving}
+            onScore={handleScore}
+          />
           {stopped && <div className="note">level at the end? the winning point counts as a game: 4-4 becomes 5-4</div>}
           <button type="button" className="linkbtn" onClick={() => { setStopped(!stopped); setFailed(false) }}>
             {stopped ? 'the set was finished' : 'time ran out?'}
