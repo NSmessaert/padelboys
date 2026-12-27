@@ -1,89 +1,114 @@
 import { useState } from 'react'
 import Avatar from './Avatar.jsx'
-import { isValidScore } from '../lib/ratings.js'
+import { FULL_SET_SCORES, STOPPED_SET_SCORES, lineUps } from '../lib/scores.js'
 
-// Tapping a third player drops the one picked first; players on the other
-// team can't be picked.
-function toggle(picked, other, id) {
-  if (other.includes(id)) return picked
-  if (picked.includes(id)) return picked.filter((p) => p !== id)
-  return [...picked, id].slice(-2)
+function PairButton({ pair, on, disabled, onClick }) {
+  return (
+    <button type="button" className={`pair ${on ? 'on' : ''}`} aria-pressed={on} disabled={disabled} onClick={onClick}>
+      {pair.map((p) => (
+        <span className="pairp" key={p.id}>
+          <Avatar player={p} />
+          <span className="p2">{p.name}</span>
+        </span>
+      ))}
+    </button>
+  )
 }
 
-// The teams and score of one set while it's being entered. Used by the score
-// wizard and by the admin's past games.
-export function useSetEntry() {
-  const [teamA, setTeamA] = useState([])
-  const [teamB, setTeamB] = useState([])
-  const [score, setScore] = useState([0, 0])
+// One set in two taps: the pair that won (which also says who played with
+// whom), then the score, which saves it. `players`: the four who played.
+// `onSave` gets the set and returns whether that worked. The parent gives this
+// a new key after every saved set, so the next one starts empty.
+export default function SetEntry({ players, setNumber, onSave }) {
+  const [picked, setPicked] = useState(null) // { row, side } of the winners
+  const [stopped, setStopped] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const rows = lineUps(players)
+  const teams = rows[picked?.row]
+  const losers = teams?.[1 - picked.side]
 
-  return {
-    teamA,
-    teamB,
-    score,
-    toggleA: (id) => setTeamA((t) => toggle(t, teamB, id)),
-    toggleB: (id) => setTeamB((t) => toggle(t, teamA, id)),
-    step: (team, delta) =>
-      setScore((prev) => prev.map((s, i) => (i === team ? Math.min(7, Math.max(0, s + delta)) : s))),
-    clearScore: () => setScore([0, 0]),
-    reset: () => {
-      setTeamA([])
-      setTeamB([])
-      setScore([0, 0])
-    },
-    // What still stops this set from being saved, or null.
-    problem: () => {
-      if (teamA.length !== 2 || teamB.length !== 2) return 'PICK 2 PLAYERS PER TEAM!'
-      if (!isValidScore(score[0], score[1])) return 'A SET HAS A WINNER!'
-      return null
-    },
+  if (rows.length === 0) return <div className="note">scores need exactly 4 players</div>
+
+  async function handleScore([won, lost]) {
+    setSaving(true)
+    setFailed(false)
+    const ok = await onSave({
+      teamA: teams[0].map((p) => p.id),
+      teamB: teams[1].map((p) => p.id),
+      scoreA: picked.side === 0 ? won : lost,
+      scoreB: picked.side === 0 ? lost : won,
+    })
+    setSaving(false)
+    if (!ok) setFailed(true)
   }
-}
 
-function TeamPicker({ label, players, picked, other, onToggle }) {
   return (
-    <>
-      <div className="hint">{label}:</div>
-      <div className="pickrow">
-        {players.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className={`pk ${picked.includes(p.id) ? 'sel' : ''}`}
-            style={other.includes(p.id) ? { opacity: 0.22 } : undefined}
-            aria-label={p.name}
-            onClick={() => onToggle(p.id)}
-          >
-            <Avatar player={p} className="sm" />
+    <div className="setentry">
+      <div className="q p2">SET {setNumber}: WHO WON?</div>
+      {rows.map((row, r) => (
+        <div className="vs" key={r}>
+          <PairButton
+            pair={row[0]}
+            on={picked?.row === r && picked.side === 0}
+            disabled={saving}
+            onClick={() => setPicked({ row: r, side: 0 })}
+          />
+          <span className="p2">VS</span>
+          <PairButton
+            pair={row[1]}
+            on={picked?.row === r && picked.side === 1}
+            disabled={saving}
+            onClick={() => setPicked({ row: r, side: 1 })}
+          />
+        </div>
+      ))}
+
+      {teams && (
+        <>
+          <div className="q p2">{stopped ? 'SCORE WHEN YOU STOPPED' : `${losers.map((p) => p.name).join(' + ')} GOT`}</div>
+          <div className={`scorepad ${stopped ? 'stopped' : ''}`}>
+            {(stopped ? STOPPED_SET_SCORES : FULL_SET_SCORES).map(([won, lost]) => (
+              <button
+                key={`${won}-${lost}`}
+                type="button"
+                aria-label={`${won}-${lost}`}
+                disabled={saving}
+                onClick={() => handleScore([won, lost])}
+              >
+                {stopped ? (
+                  <span className="p2">{won}-{lost}</span>
+                ) : (
+                  <>
+                    <span className="p2">{lost}</span>
+                    <small>{won}-{lost}</small>
+                  </>
+                )}
+              </button>
+            ))}
+          </div>
+          {stopped && <div className="note">level at the end? the winning point counts as a game: 4-4 becomes 5-4</div>}
+          <button type="button" className="linkbtn" onClick={() => { setStopped(!stopped); setFailed(false) }}>
+            {stopped ? 'the set was finished' : 'time ran out?'}
           </button>
-        ))}
-      </div>
-    </>
+        </>
+      )}
+      {failed && <div className="bookmsg">FAILED TO SAVE — TRY AGAIN</div>}
+    </div>
   )
 }
 
-function Stepper({ value, onStep }) {
+// A set that's been entered, winners first.
+export function LoggedSet({ winners, losers, score, onDelete }) {
   return (
-    <span className="step">
-      <button type="button" onClick={() => onStep(-1)}>-</button>
-      <span className="val">{value}</span>
-      <button type="button" onClick={() => onStep(1)}>+</button>
-    </span>
-  )
-}
-
-export default function SetEntry({ entry, players }) {
-  return (
-    <>
-      <TeamPicker label="TEAM A" players={players} picked={entry.teamA} other={entry.teamB} onToggle={entry.toggleA} />
-      <TeamPicker label="TEAM B" players={players} picked={entry.teamB} other={entry.teamA} onToggle={entry.toggleB} />
-      <div className="hint" style={{ marginTop: '10px' }}>SET SCORE:</div>
-      <div className="setrow">
-        <span className="setlbl p2">SCORE</span>
-        <Stepper value={entry.score[0]} onStep={(delta) => entry.step(0, delta)} />
-        <span className="setdash p2">-</span>
-        <Stepper value={entry.score[1]} onStep={(delta) => entry.step(1, delta)} />
-      </div>
-    </>
+    <div className="loggedset">
+      <span>
+        <span className="w">{winners}</span> beat {losers}
+      </span>
+      <span className="sc">{score}</span>
+      {onDelete && (
+        <button type="button" className="xdel" aria-label="remove this set" onClick={onDelete}>X</button>
+      )}
+    </div>
   )
 }

@@ -6,18 +6,6 @@ function teamRating(ratings, teamIds) {
   return teamIds.reduce((sum, id) => sum + (ratings?.[id] ?? DEFAULT_ELO), 0)
 }
 
-export function isValidScore(scoreA, scoreB) {
-  return (
-    Number.isInteger(scoreA) &&
-    Number.isInteger(scoreB) &&
-    scoreA >= 0 &&
-    scoreA <= 7 &&
-    scoreB >= 0 &&
-    scoreB <= 7 &&
-    scoreA !== scoreB
-  )
-}
-
 // Rounds get shorter as the group grows — a four-player night is 3 full sets,
 // a five-player night is 15 short ones — so a flat K would make one night worth
 // five times another. Instead every player swings the same budget per night,

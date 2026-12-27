@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import ConfirmButton from './ConfirmButton.jsx'
 import PlayerChip from './PlayerChip.jsx'
-import SetEntry, { useSetEntry } from './SetEntry.jsx'
+import SetEntry, { LoggedSet } from './SetEntry.jsx'
 import { canDeleteSet, canManageNight, canScoreNight, formatNightWhen, joinedPlayers, teamNames } from '../lib/nights.js'
 
 // Not night.sets.length: deleting a non-last set must not reissue an
@@ -11,31 +11,7 @@ function nextSetIndex(sets) {
 }
 
 function Wizard({ night, players, allNights, isAdmin, onLogSet, onDeleteSet, onFinishNight, onClose }) {
-  const roster = joinedPlayers(night, players)
-  const entry = useSetEntry()
-  const [message, setMessage] = useState('')
   const deletable = isAdmin || canDeleteSet(night.id, allNights)
-
-  useEffect(() => {
-    entry.reset()
-    // start empty again whenever a set is saved/deleted (night.sets.length changes)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [night.id, night.sets.length])
-
-  async function handleSave() {
-    const problem = entry.problem()
-    if (problem) {
-      setMessage(problem)
-      return
-    }
-    const ok = await onLogSet(night.id, nextSetIndex(night.sets), entry.teamA, entry.teamB, entry.score[0], entry.score[1])
-    if (!ok) {
-      setMessage('FAILED TO SAVE — TRY AGAIN')
-      return
-    }
-    setMessage('★ SET SAVED — NEXT ONE')
-    setTimeout(() => setMessage(''), 1600)
-  }
 
   async function handleFinish() {
     await onFinishNight(night.id)
@@ -46,34 +22,31 @@ function Wizard({ night, players, allNights, isAdmin, onLogSet, onDeleteSet, onF
     <div className="box scoring">
       <div className="when">
         <span className="d p2">{formatNightWhen(night.starts_at, night.ends_at)}</span>
-        <span className="setchip">SET {night.sets.length + 1}</span>
       </div>
-      <div>
-        {night.sets.map((s) => (
-          <div className="loggedset" key={s.id}>
-            <span>
-              {teamNames(players, s.team_a)} vs {teamNames(players, s.team_b)}
-            </span>
-            <span className="sc">{s.score_a}-{s.score_b}</span>
-            {deletable && (
-              <button type="button" className="xdel" onClick={() => onDeleteSet(night.id, s.id)}>
-                X
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
-      <SetEntry entry={entry} players={roster} />
-      <button className="shuf" onClick={handleSave}>SAVE SET</button>
+      {night.sets.map((s) => {
+        const aWon = s.score_a > s.score_b
+        return (
+          <LoggedSet
+            key={s.id}
+            winners={teamNames(players, aWon ? s.team_a : s.team_b)}
+            losers={teamNames(players, aWon ? s.team_b : s.team_a)}
+            score={aWon ? `${s.score_a}-${s.score_b}` : `${s.score_b}-${s.score_a}`}
+            onDelete={deletable ? () => onDeleteSet(night.id, s.id) : null}
+          />
+        )
+      })}
+      <SetEntry
+        key={night.sets.length}
+        players={joinedPlayers(night, players)}
+        setNumber={night.sets.length + 1}
+        onSave={(set) => onLogSet(night.id, nextSetIndex(night.sets), set.teamA, set.teamB, set.scoreA, set.scoreB)}
+      />
       <div className="wizrow">
         <button className="shuf ghost" onClick={onClose}>CLOSE</button>
-        {night.sets.length === 0 ? (
-          <button className="shuf ghost" onClick={() => setMessage('LOG AT LEAST 1 SET FIRST!')}>FINISH NIGHT</button>
-        ) : (
+        {night.sets.length > 0 && (
           <ConfirmButton className="shuf ghost" label="FINISH NIGHT" confirm="FINISH" onConfirm={handleFinish} />
         )}
       </div>
-      <div id="logMsg">{message}</div>
     </div>
   )
 }
