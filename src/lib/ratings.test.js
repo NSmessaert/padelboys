@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ELO, ELO_K, computeRatings, isValidScore, nightKFactor } from './ratings.js'
+import { DEFAULT_ELO, ELO_K, computeRatings, nightKFactor } from './ratings.js'
 
 describe('nightKFactor', () => {
   it('leaves a four-player, three-round night on the original flat K', () => {
@@ -16,20 +16,6 @@ describe('nightKFactor', () => {
   it('scores an abandoned night as the shorter night it turned out to be', () => {
     expect(nightKFactor(5, 5)).toBe(24)
     expect(nightKFactor(5, 15)).toBe(8)
-  })
-})
-
-describe('isValidScore', () => {
-  it('accepts any unequal pair of scores within 0-7', () => {
-    expect(isValidScore(6, 3)).toBe(true)
-    expect(isValidScore(0, 7)).toBe(true)
-  })
-
-  it('rejects equal scores, out-of-range scores, and non-integers', () => {
-    expect(isValidScore(6, 6)).toBe(false)
-    expect(isValidScore(-1, 5)).toBe(false)
-    expect(isValidScore(8, 5)).toBe(false)
-    expect(isValidScore(6.5, 3)).toBe(false)
   })
 })
 

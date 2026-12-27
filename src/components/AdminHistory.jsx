@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import SetEntry, { useSetEntry } from './SetEntry.jsx'
+import Avatar from './Avatar.jsx'
+import SetEntry, { LoggedSet } from './SetEntry.jsx'
 import { teamNames } from '../lib/nights.js'
 
 // datetime-local wants "YYYY-MM-DDTHH:mm" in local time, not UTC.
@@ -12,28 +13,26 @@ function nowForInput() {
 export default function AdminHistory({ players, onAddHistory }) {
   const [open, setOpen] = useState(false)
   const [when, setWhen] = useState(nowForInput)
-  const entry = useSetEntry()
+  const [playedIds, setPlayedIds] = useState([])
   const [pendingSets, setPendingSets] = useState([])
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
 
   function reset() {
     setPendingSets([])
-    entry.reset()
+    setPlayedIds([])
     setMessage('')
     setWhen(nowForInput())
   }
 
-  function addSet() {
-    const problem = entry.problem()
-    if (problem) {
-      setMessage(problem)
-      return
-    }
-    const { teamA, teamB, score } = entry
-    setPendingSets((prev) => [...prev, { teamA, teamB, scoreA: score[0], scoreB: score[1] }])
-    entry.clearScore()
+  function togglePlayer(id) {
+    setPlayedIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]))
+  }
+
+  function addSet(set) {
+    setPendingSets((prev) => [...prev, set])
     setMessage('')
+    return true
   }
 
   function removeSet(index) {
@@ -78,21 +77,45 @@ export default function AdminHistory({ players, onAddHistory }) {
         value={when}
         onChange={(e) => setWhen(e.target.value)}
       />
-      {pendingSets.length > 0 && (
-        <div>
-          {pendingSets.map((s, i) => (
-            <div className="loggedset" key={i}>
-              <span>
-                {teamNames(players, s.teamA)} vs {teamNames(players, s.teamB)}
-              </span>
-              <span className="sc">{s.scoreA}-{s.scoreB}</span>
-              <button type="button" className="xdel" onClick={() => removeSet(i)}>X</button>
-            </div>
-          ))}
-        </div>
+      <div className="hint">WHO PLAYED:</div>
+      <div className="whoplayed">
+        {players.map((p) => {
+          const on = playedIds.includes(p.id)
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className={`pairp ${on ? 'on' : ''}`}
+              aria-pressed={on}
+              disabled={!on && playedIds.length === 4}
+              onClick={() => togglePlayer(p.id)}
+            >
+              <Avatar player={p} />
+              <span className="p2">{p.name}</span>
+            </button>
+          )
+        })}
+      </div>
+      {pendingSets.map((s, i) => {
+        const aWon = s.scoreA > s.scoreB
+        return (
+          <LoggedSet
+            key={i}
+            winners={teamNames(players, aWon ? s.teamA : s.teamB)}
+            losers={teamNames(players, aWon ? s.teamB : s.teamA)}
+            score={aWon ? `${s.scoreA}-${s.scoreB}` : `${s.scoreB}-${s.scoreA}`}
+            onDelete={() => removeSet(i)}
+          />
+        )
+      })}
+      {playedIds.length === 4 && (
+        <SetEntry
+          key={`${pendingSets.length}-${playedIds.join()}`}
+          players={players.filter((p) => playedIds.includes(p.id))}
+          setNumber={pendingSets.length + 1}
+          onSave={addSet}
+        />
       )}
-      <SetEntry entry={entry} players={players} />
-      <button className="shuf ghost" type="button" onClick={addSet}>+ ADD SET</button>
       <button className="shuf narrow" onClick={handleSaveNight} disabled={saving}>SAVE NIGHT TO HISTORY</button>
       <button className="shuf ghost" type="button" onClick={() => { reset(); setOpen(false) }}>CANCEL</button>
       <div className="note">{message}</div>

@@ -229,23 +229,31 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .slotsum .bad{color:var(--pink)}
 
 /* ---------- log score wizard ---------- */
-.pickrow{display:flex;justify-content:space-between;margin-bottom:14px}
-.pk{background:none;border:var(--px) solid transparent;padding:4px;cursor:pointer}
-.pk.sel{border-color:var(--pink);background:#2d1830}
-.setchip{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--dusk);background:var(--sun);padding:6px 8px;display:inline-block;margin-bottom:10px}
+.setentry .q{font-size:9px;color:var(--pink);margin:16px 0 8px}
+.vs{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.vs>.p2{font-size:7px;color:var(--lav)}
+.pair{flex:1;min-width:0;display:grid;gap:4px;background:none;border:var(--px) solid var(--court);padding:6px;color:var(--cream);cursor:pointer}
+.pairp{display:flex;align-items:center;gap:6px;min-width:0}
+.pairp .av{width:22px;height:auto;flex:none}
+.pairp .p2{font-size:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pair.on,.whoplayed .on{border-color:var(--sun);color:var(--sun)}
+.scorepad{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.scorepad.stopped{grid-template-columns:repeat(4,1fr)}
+.scorepad button{background:none;border:var(--px) solid var(--court);color:var(--cream);padding:10px 0 7px;cursor:pointer}
+.scorepad.stopped button{padding:11px 0}
+.scorepad .p2{display:block;font-size:12px}
+.scorepad.stopped .p2{font-size:10px}
+.scorepad small{font-family:'VT323',monospace;font-size:15px;color:var(--lav)}
+.scorepad button:active{border-color:var(--sun)}
+.linkbtn{display:block;margin:4px auto 0;padding:10px;background:none;border:none;color:var(--lav);font-family:'VT323',monospace;font-size:17px;text-decoration:underline;cursor:pointer}
+.whoplayed{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.whoplayed button{background:none;border:var(--px) solid var(--court);padding:6px;color:var(--cream);cursor:pointer}
+.whoplayed button:disabled{opacity:.4}
 .loggedset{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:var(--px) dashed var(--court);padding:8px 2px;font-size:18px}
-.loggedset .sc{color:var(--orange);font-family:'Press Start 2P',monospace;font-size:10px}
+.loggedset .sc{white-space:nowrap;color:var(--orange);font-family:'Press Start 2P',monospace;font-size:10px}
 .xdel{font-family:'Press Start 2P',monospace;font-size:8px;background:var(--pink);color:var(--cream);border:2px solid var(--cream);padding:5px 7px;cursor:pointer}
 .wizrow{display:flex;gap:10px;margin-top:12px}
 .wizrow .shuf{flex:1;font-size:8px;padding:11px 0}
-.setrow{display:grid;grid-template-columns:52px 1fr 14px 1fr;gap:6px;align-items:center;margin-bottom:10px}
-.setlbl{font-size:9px;color:var(--lav)}
-.setdash{font-size:12px;color:var(--pink);text-align:center}
-.step{display:flex;align-items:center;gap:6px;justify-content:center}
-.step button{font-family:'Press Start 2P',monospace;font-size:10px;width:30px;height:30px;
-  background:var(--court);color:var(--cream);border:2px solid var(--cream);cursor:pointer;padding:0}
-.step .val{font-family:'Press Start 2P',monospace;font-size:13px;width:28px;text-align:center;color:var(--orange)}
-#logMsg{margin-top:10px;font-size:18px;color:var(--pink);min-height:20px;text-align:center}
 
 /* ---------- match history ---------- */
 .night{border:var(--px) solid var(--court);background:var(--ink);padding:12px 10px;margin-bottom:12px}
