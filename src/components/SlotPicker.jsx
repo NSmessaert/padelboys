@@ -2,13 +2,11 @@ import {
   CELLS_PER_ROW,
   COURTS,
   LENGTHS,
-  bookableFrom,
   courtsForSlot,
   dayCells,
   freeCourts,
-  isBookableYet,
 } from '../lib/booking.js'
-import { addMinutes, formatDay, timeKey } from '../lib/dates.js'
+import { addMinutes, timeKey } from '../lib/dates.js'
 
 const LENGTH_LABEL = { 60: '1H', 90: '1.5H', 120: '2H' }
 
@@ -56,7 +54,6 @@ export default function SlotPicker({ day, availability, startIndex, minutes, onS
 
   let summary
   if (past) summary = 'THAT TIME HAS PASSED'
-  else if (!isBookableYet(day, now)) summary = `BOOKABLE FROM ${formatDay(bookableFrom(day))}`
   else if (!free) summary = 'NO COURT INFO YET'
   else if (free.length === 0) summary = 'NO COURT FREE THE WHOLE TIME'
   else summary = freeLabel(free).toUpperCase()

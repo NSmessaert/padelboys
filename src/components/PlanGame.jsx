@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import SlotPicker, { pickedSlot } from './SlotPicker.jsx'
 import {
-  bookableFrom,
   bookingForNight,
   calendarWeeks,
   dayCells,
@@ -134,9 +133,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
 
         <div className="dayhead">
           <span className="p2">{formatDay(day)}</span>
-          <span className="age">
-            {!bookable ? `OPENS ${formatDay(bookableFrom(day))}` : age ? `AS OF ${age}` : ''}
-          </span>
+          <span className="age">{bookable && age ? `AS OF ${age}` : ''}</span>
         </div>
 
         <SlotPicker
