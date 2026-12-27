@@ -4,6 +4,7 @@ import {
   bookableFrom,
   bookingForNight,
   calendarWeeks,
+  courtsForSlot,
   dayCells,
   defaultStart,
   freeCourts,
@@ -133,6 +134,15 @@ describe('planning calendar', () => {
     expect(freeStarts(availability, day, 90)).toEqual([0, 1, 0, 0, 0, 2, 2, 1, 0, 0])
     expect(freeStarts(availability, day, 120)).toEqual([0, 0, 0, 0, 0, 2, 1, 0, 0, 0])
     expect(freeStarts(availability, new Date(2026, 11, 29), 120)).toBeNull()
+  })
+
+  it('names the courts a game fits on', () => {
+    const courts = freeCourts(availability, new Date(2026, 11, 28))
+    expect(courtsForSlot(courts, 0, 2)).toEqual([1])
+    expect(courtsForSlot(courts, 1, 3)).toEqual([2])
+    expect(courtsForSlot(courts, 5, 4)).toEqual([1, 2])
+    expect(courtsForSlot(courts, 0, 3)).toEqual([]) // would take changing courts
+    expect(courtsForSlot(courts, 8, 4)).toEqual([]) // runs past closing time
   })
 
   it('recognises a fully booked day', () => {

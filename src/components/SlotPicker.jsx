@@ -3,9 +3,9 @@ import {
   COURTS,
   LENGTHS,
   bookableFrom,
+  courtsForSlot,
   dayCells,
   freeCourts,
-  freeStarts,
   isBookableYet,
 } from '../lib/booking.js'
 import { addMinutes, formatDay, timeKey } from '../lib/dates.js'
@@ -51,16 +51,15 @@ export default function SlotPicker({ day, availability, startIndex, minutes, onS
   const courts = freeCourts(availability, day)
   const span = minutes / 30
   const { index, startsAt, endsAt } = pickedSlot(day, startIndex, minutes)
-  const free = freeStarts(availability, day, minutes)?.[index]
+  const free = courts && courtsForSlot(courts, index, span)
   const past = startsAt <= now
 
   let summary
   if (past) summary = 'THAT TIME HAS PASSED'
   else if (!isBookableYet(day, now)) summary = `BOOKABLE FROM ${formatDay(bookableFrom(day))}`
-  else if (free == null) summary = 'NO COURT INFO YET'
-  else if (free === 2) summary = 'BOTH COURTS FREE'
-  else if (free === 1) summary = '1 COURT FREE'
-  else summary = 'NO COURT FREE THE WHOLE TIME'
+  else if (!free) summary = 'NO COURT INFO YET'
+  else if (free.length === 0) summary = 'NO COURT FREE THE WHOLE TIME'
+  else summary = freeLabel(free).toUpperCase()
 
   const rows = []
   for (let i = 0; i < cells.length; i += CELLS_PER_ROW) rows.push(i)
@@ -107,7 +106,7 @@ export default function SlotPicker({ day, availability, startIndex, minutes, onS
       </div>
       <div className="slotsum">
         <div className="when p2">{timeKey(startsAt)}-{timeKey(endsAt)}</div>
-        <div className={free === 0 || past ? 'bad' : ''}>{summary}</div>
+        <div className={free?.length === 0 || past ? 'bad' : ''}>{summary}</div>
       </div>
     </>
   )
