@@ -135,7 +135,7 @@ export function buildTickerItems(rankings, players, nextNight) {
   items.push(
     nextNight
       ? `NEXT GAME ${formatNightWhen(nextNight.starts_at, nextNight.ends_at)}`
-      : 'NO GAME PLANNED — TAP + TO PLAN ONE',
+      : 'NO COURT BOOKED YET — TAP + TO PLAN A GAME',
   )
   rankings
     .filter((r) => r.streak.count >= 2)

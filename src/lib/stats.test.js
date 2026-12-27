@@ -162,7 +162,7 @@ describe('buildTickerItems', () => {
   it('has no hardcoded content — reflects next-game and streak state', () => {
     const rankings = [{ playerId: 'a', rating: 1032, wins: 3, losses: 1, delta: 12, streak: { type: 'W', count: 3 } }]
     const items = buildTickerItems(rankings, players, null)
-    expect(items).toContain('NO GAME PLANNED — TAP + TO PLAN ONE')
+    expect(items).toContain('NO COURT BOOKED YET — TAP + TO PLAN A GAME')
     expect(items).toContain('NICK ON A 3-WIN STREAK')
   })
 

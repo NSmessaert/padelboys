@@ -100,6 +100,32 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .obrow .shuf{flex:1}
 .obnote{font-size:15px;color:var(--lav);text-align:center}
 
+/* ---------- tour ---------- */
+.help{position:absolute;z-index:1;right:12px;bottom:4px;width:34px;height:34px;padding:0;background:none;border:none;color:var(--lav);font-size:12px;cursor:pointer}
+.tour{gap:16px;justify-content:flex-start;overflow-y:auto;
+  padding:calc(52px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+.tour .skip{position:absolute;top:calc(6px + env(safe-area-inset-top));right:8px;margin:0}
+.tour .slide{display:flex;flex-direction:column;gap:18px;width:100%;max-width:340px;margin:auto 0}
+.tour .game{margin-bottom:0}
+.tour .steps{margin:4px 0 0;text-align:center;line-height:1.4;min-height:80px}
+.dots{display:flex;gap:8px}
+.dots i{width:8px;height:8px;background:var(--court)}
+.dots .on{background:var(--sun)}
+
+/* ---------- notifications ---------- */
+.pushswitch{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px;font-size:9px;cursor:pointer;
+  color:var(--lav);background:var(--ink);border:var(--px) solid var(--court)}
+.pushswitch .track{width:44px;height:22px;padding:3px;background:#3a2a4d}
+.pushswitch .track i{display:block;width:16px;height:16px;background:var(--lav)}
+.pushswitch.on{color:var(--ink);background:var(--free);border-color:var(--cream)}
+.pushswitch.on .track{background:var(--ink)}
+.pushswitch.on .track i{margin-left:auto;background:var(--sun)}
+.pushswitch:disabled{opacity:.6}
+.pushprompt{border-color:var(--pink)}
+.pushprompt .title{font-size:10px;color:var(--sun);margin-bottom:8px}
+.pushprompt .hint{margin:0 0 12px}
+.pushprompt .linkbtn{padding-bottom:0}
+
 /* ---------- account ---------- */
 .me{display:flex;justify-content:center;margin-bottom:14px}
 .me .av{width:128px;height:128px}

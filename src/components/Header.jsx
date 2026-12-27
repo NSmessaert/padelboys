@@ -2,13 +2,15 @@
 const MIN_TICKER_CHARS = 60
 const SECONDS_PER_CHAR = 0.45
 
-export default function Header() {
+// `onHelp`: opens the slides about how the app works; no button without it.
+export default function Header({ onHelp }) {
   return (
     <header>
       <div className="logo p2">
         PADEL<span>BOYS</span>
         <span className="hball"></span>
       </div>
+      {onHelp && <button type="button" className="help p2" aria-label="how it works" onClick={onHelp}>?</button>}
     </header>
   )
 }

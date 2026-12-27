@@ -61,7 +61,7 @@ function EditTime({ night, availability, onEditTime, onClose }) {
 // One possible time: tap it when you can make it, tap again when you can't.
 // Faded when it has no court left. Leaving a time that already has a court
 // request withdraws that request, so that needs a second tap.
-function TimeButton({ time, me, onJoin, onLeave }) {
+export function TimeButton({ time, me, onJoin, onLeave }) {
   const { night, taken, live } = time
   const mine = night.playerIds.has(me.id)
   const count = night.playerIds.size
@@ -151,7 +151,7 @@ export default function PlannedGame({ game, justPlanned, bookings, availability,
 
   return (
     <div className="game planned" ref={card}>
-      {justPlanned && <div className="justplanned">★ PLANNED — THE BOYS GOT A PUSH!</div>}
+      {justPlanned && <div className="justplanned">★ PROPOSED — THE BOYS GOT A PUSH!</div>}
       <div className="when">
         <span className="d p2">
           {lead.night.created_by ? `${playerName(players, lead.night.created_by)} WANTS TO PLAY` : 'WHO WANTS TO PLAY?'}
