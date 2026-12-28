@@ -147,6 +147,7 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 /* ---------- next game (home) ---------- */
 .when{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .when .d{font-size:10px;color:var(--orange)}
+.when .weeks{flex:none;font-size:8px;color:var(--sun)}
 .when .c{font-size:8px;color:var(--dusk);background:var(--sun);padding:5px 6px}
 .fullb{display:inline-block;font-size:8px;color:var(--cream);background:var(--pink);padding:5px 6px}
 .presence{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}

@@ -10,9 +10,10 @@ import {
   isBookableYet,
   isBookedNight,
   isFullyBooked,
+  sameTimeStart,
   snapshotAge,
 } from '../lib/booking.js'
-import { addMinutes, dateKey, formatDay, startOfDay } from '../lib/dates.js'
+import { addMinutes, dateKey, formatDay, startOfDay, timeKey } from '../lib/dates.js'
 import { formatNightWhen } from '../lib/nights.js'
 import { MAX_VOTE_TIMES } from '../lib/votes.js'
 
@@ -67,14 +68,22 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
 
-  // A new day (or new snapshot) picks a sensible start; a new length keeps
-  // the start when it still fits.
-  useEffect(() => {
-    setStart(defaultStart(freeStarts(availability, day, minutes), dayCells(day).length, minutes))
-  }, [dateKey(day), availability?.updated_at])
-
   const { startsAt, endsAt } = pickedSlot(day, start, minutes)
   const bookable = isBookableYet(day, now)
+
+  // A bookable day (or a new snapshot for it) picks the first free start. A new
+  // length keeps the start when it still fits.
+  useEffect(() => {
+    if (bookable) setStart(defaultStart(freeStarts(availability, day, minutes), dayCells(day).length, minutes))
+  }, [dateKey(day), availability?.updated_at])
+
+  // Nothing is known yet about a day that can't be booked, so it keeps the time
+  // that was picked: handy for proposing the same time on several days.
+  function pickDay(d) {
+    if (!isBookableYet(d, now)) setStart(sameTimeStart(dayCells(d), timeKey(startsAt)))
+    setDay(d)
+  }
+
   const age = snapshotAge(availability?.updated_at, now)
 
   const nightsByDay = new Map()
@@ -142,7 +151,7 @@ export default function PlanGame({ nights, bookings, availability, onPlan }) {
               full ? 'full' : '',
             ].join(' ')
             return (
-              <button key={dateKey(d)} className={classes} disabled={isPast} onClick={() => setDay(d)}>
+              <button key={dateKey(d)} className={classes} disabled={isPast} onClick={() => pickDay(d)}>
                 <span className="dn">{d.getDate()}</span>
                 {full && <span className="fulltag">FULL</span>}
                 <span className="mk">

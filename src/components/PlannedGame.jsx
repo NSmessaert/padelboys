@@ -5,7 +5,7 @@ import MoreMenu from './MoreMenu.jsx'
 import PlayerChip from './PlayerChip.jsx'
 import SlotPicker, { pickedSlot } from './SlotPicker.jsx'
 import { bookAction, bookingForNight, dayCells, hasLiveBooking, minutesBetween, slotFreeCourts } from '../lib/booking.js'
-import { dateKey, formatDay, formatTimeRange, startOfDay, timeKey } from '../lib/dates.js'
+import { dateKey, formatDay, formatTimeRange, formatWeeksAway, startOfDay, timeKey } from '../lib/dates.js'
 import {
   NIGHT_CAP,
   canManageNight,
@@ -114,6 +114,7 @@ export default function PlannedGame({ game, justPlanned, bookings, availability,
   const days = [...new Set(times.map((t) => dateKey(t.night.starts_at)))].map((key) =>
     times.filter((t) => dateKey(t.night.starts_at) === key),
   )
+  const weeks = formatWeeksAway(times.map((t) => t.night.starts_at))
   const lead = leadingTime(times)
   const leadPlayers = joinedPlayers(lead.night, players)
   const needed = NIGHT_CAP - leadPlayers.length
@@ -156,6 +157,7 @@ export default function PlannedGame({ game, justPlanned, bookings, availability,
         <span className="d p2">
           {lead.night.created_by ? `${playerName(players, lead.night.created_by)} WANTS TO PLAY` : 'WHO WANTS TO PLAY?'}
         </span>
+        {weeks && <span className="weeks p2">{weeks}</span>}
       </div>
       {!lead.live && (
         <div className="hint">

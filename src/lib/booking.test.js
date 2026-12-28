@@ -12,6 +12,7 @@ import {
   isBookableYet,
   isFullyBooked,
   minutesBetween,
+  sameTimeStart,
   slotFreeCourts,
 } from './booking.js'
 
@@ -155,6 +156,20 @@ describe('planning calendar', () => {
     expect(defaultStart([0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 10, 120)).toBe(2)
     expect(defaultStart([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 10, 120)).toBe(6)
     expect(defaultStart(null, 10, 120)).toBe(6)
+  })
+})
+
+describe('sameTimeStart', () => {
+  const friday = dayCells(new Date(2027, 0, 22))
+  const saturday = dayCells(new Date(2027, 0, 23))
+
+  it('finds the same clock time on a day with other hours', () => {
+    expect(sameTimeStart(friday, '18:30')).toBe(2)
+    expect(sameTimeStart(saturday, '18:30')).toBe(19)
+  })
+
+  it('starts at the first cell when the day begins later', () => {
+    expect(sameTimeStart(friday, '11:00')).toBe(0)
   })
 })
 
