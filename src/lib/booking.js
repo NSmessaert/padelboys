@@ -175,3 +175,9 @@ export function defaultStart(starts, cellCount, minutes) {
   if (first >= 0) return first
   return last
 }
+
+// The start on another day at the same clock time ("17:30"), or the closest
+// one before it. A day that only starts later begins at its first cell.
+export function sameTimeStart(cells, time) {
+  return Math.max(0, cells.findLastIndex((c) => timeKey(c) <= time))
+}

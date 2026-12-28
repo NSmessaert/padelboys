@@ -9,7 +9,7 @@ import { FULL_SET_SCORES } from '../lib/scores.js'
 import { dayCells } from '../lib/booking.js'
 import { formatNightWhen } from '../lib/nights.js'
 import { MAX_VOTE_TIMES } from '../lib/votes.js'
-import { addMinutes, dateKey, formatDay, startOfWeek, timeKey } from '../lib/dates.js'
+import { addMinutes, dateKey, formatDay, formatWeeksAway, startOfWeek, timeKey } from '../lib/dates.js'
 
 // Made-up players and games: the slides show the app's own buttons and cards,
 // so they keep looking like the real thing.
@@ -45,7 +45,10 @@ function JoinPicture() {
   const times = [demoTime(nextWeek(1, 18), 3, true), demoTime(nextWeek(3, 20), 1, false)]
   return (
     <div className="game planned">
-      <div className="when"><span className="d p2">ANN WANTS TO PLAY</span></div>
+      <div className="when">
+        <span className="d p2">ANN WANTS TO PLAY</span>
+        <span className="weeks p2">{formatWeeksAway(times.map((t) => t.night.starts_at))}</span>
+      </div>
       {times.map((t) => (
         <div className="dayrow" key={t.night.id}>
           <span className="p2">{formatDay(t.night.starts_at).replace(' ', '\n')}</span>
