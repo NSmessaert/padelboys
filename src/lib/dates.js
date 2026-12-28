@@ -45,15 +45,14 @@ export function startOfWeek(date) {
 }
 
 // How far away some dates are, in calendar weeks from Monday to Sunday: "THIS
-// WEEK", "NEXT WEEK", "IN 3 WEEKS", or "IN 1-2 WEEKS" when they span several.
+// WEEK", "NEXT WEEK" or "IN 3 WEEKS". Null when they fall in different weeks.
 export function formatWeeksAway(dates, now = new Date()) {
   // Rounded, as a week with a clock change isn't exactly seven days long.
   const away = dates.map((d) => Math.round((startOfWeek(d) - startOfWeek(now)) / (7 * 24 * 60 * 60 * 1000)))
-  const first = Math.min(...away)
-  const last = Math.max(...away)
-  if (first !== last) return first <= 0 ? `COMING ${last + 1} WEEKS` : `IN ${first}-${last} WEEKS`
-  if (first <= 0) return 'THIS WEEK'
-  return first === 1 ? 'NEXT WEEK' : `IN ${first} WEEKS`
+  const [weeks] = away
+  if (away.some((w) => w !== weeks)) return null
+  if (weeks <= 0) return 'THIS WEEK'
+  return weeks === 1 ? 'NEXT WEEK' : `IN ${weeks} WEEKS`
 }
 
 export function addMinutes(date, minutes) {

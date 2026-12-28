@@ -12,9 +12,9 @@ describe('formatWeeksAway', () => {
     expect(formatWeeksAway([jan(4)], new Date(2027, 0, 3, 23))).toBe('NEXT WEEK') // seen on Sunday evening
   })
 
-  it('names the span when the dates are in different weeks', () => {
-    expect(formatWeeksAway([jan(20), jan(5)], monday)).toBe('IN 1-3 WEEKS')
-    expect(formatWeeksAway([jan(1), jan(5)], monday)).toBe('COMING 2 WEEKS')
+  it('says nothing when the dates are in different weeks', () => {
+    expect(formatWeeksAway([jan(20), jan(5)], monday)).toBeNull()
+    expect(formatWeeksAway([jan(1), jan(5)], monday)).toBeNull()
   })
 
   it('is right across a clock change', () => {
